@@ -1,0 +1,118 @@
+# Brazil Economic Data API requirements
+
+**Official English version** · [Português para consulta](requirements.pt-BR.md)
+
+F0.1 draft for review. This document describes planned behavior. Use the same identifiers in both editions and update them together.
+
+## Release scope
+
+The MVP covers IBGE, Banco Central do Brasil (BCB) and ANP. Build and test each integration incrementally, starting with IPCA. The first public release requires all three sources, historical queries with revisions, API keys and rate limits. Later increments can add datasets and analytics.
+
+The MVP offers free anonymous and authenticated access. The web frontend is planned for after the MVP. Review the acceptance criteria below, verify source capabilities in F0.2 and finalize priorities in F0.3.
+
+## MVP functional requirements
+
+### Imports and history
+
+- **RF-01** Validate official records before publishing them. Identify rejected records and the reason for rejection.
+- **RF-02** Return historical observations for a selected series in chronological order.
+- **RF-03** Identify the source, series, reference period, unit and applicable geographic scope of each result.
+- **RF-04** Allow safe retries of the same import without duplicating observations or revisions.
+- **RF-05** Record source, scope, start, end, outcome, counts and failure details for each attempt.
+- **RF-06** Preserve previous versions when an observation changes.
+- **RF-07** Return the latest successfully collected version of each observation by default.
+- **RF-08** Accept an optional `asOf` cutoff to reconstruct the data available to the API at that time.
+- **RF-09** Normalize dates, units, numeric values and geographic identifiers while preserving their meaning.
+- **RF-10** Report the last successful update and the start of revision coverage for the requested series.
+
+### Data and discovery
+
+- **RF-11** Provide the national monthly IPCA percentage change from IBGE.
+- **RF-12** Provide a BCB Selic series with an explicit rate definition and unit.
+- **RF-13** Provide a BCB USD/BRL series identifying the quotation type and reference time.
+- **RF-14** Provide ANP gasoline, ethanol and diesel prices. Identify product, price measure, period and unit.
+- **RF-15** Support state and municipality filters where available. Document geographic coverage by series.
+- **RF-16** List series with definitions, frequency, units, source attribution and supported filters.
+
+### REST and access
+
+- **RF-17** Accept inclusive reference period bounds and validate them against the series frequency.
+- **RF-18** Paginate large results in a stable order. Enforce page size and query range limits.
+- **RF-19** Return consistent errors with HTTP status, stable error code and actionable message.
+- **RF-20** Provide a health check with minimal service status information.
+- **RF-21** Publish an OpenAPI 3.1 contract and interactive documentation covering authentication, quotas, filters and errors.
+- **RF-22** Allow public queries without registration. Accept an optional read-only API key in a request header for higher quotas. Both modes cover the catalog, history, `asOf` and fuel queries.
+- **RF-23** Apply a lower quota per IP to anonymous requests and a higher quota per authenticated consumer. Throttle invalid authentication attempts. Document quotas and retry rules.
+- **RF-31** Allow consumers to request a free API key through automated registration.
+- **RF-32** Allow consumers to rotate and revoke their own keys. Document how to replace compromised keys.
+
+### Scheduled collection and recovery
+
+- **RF-24** Automatically run imports on a schedule aligned with each source's publication cycle.
+- **RF-25** Allow authorized operators to reprocess failed imports and trace retries.
+
+## Post-MVP increments
+
+- **RF-26** Calculate changes between comparable periods.
+- **RF-27** Calculate cumulative values using each indicator's methodology.
+- **RF-28** Compare compatible indicators over aligned periods.
+- **RF-29** Calculate descriptive statistics over selected observations.
+- **RF-30** List all revisions of an observation in a single query.
+- **RF-33** After the MVP, provide a web frontend that uses the public API so visitors can browse indicators and query historical data by period without writing code or registering.
+
+## Quality requirements
+
+- **RNF-01** Serve stored data during source outages without calling upstream services on the query path.
+- **RNF-02** Enforce version uniqueness even during concurrent imports.
+- **RNF-03** Verify response bodies, errors and parameters against OpenAPI in integration tests.
+- **RNF-04** Require HTTPS in production. Generate unpredictable keys, show each secret once and store only a secure verifier. Keep secrets out of URLs, logs, errors and version control. Apply input validation and query limits to both access modes. Restrict key management to verified owners.
+- **RNF-05** Preserve source decimal precision through import, storage and retrieval.
+- **RNF-06** Trace each version to its source and successful import.
+- **RNF-07** Isolate source-specific parsing from query logic.
+- **RNF-08** Run automated tests with controlled samples independent of live sources.
+- **RNF-09** Prevent failed or incomplete batches from replacing published data.
+- **RNF-10** Log imports, access denials and key management events in structured form with correlation identifiers.
+- **RNF-11** Document and verify local setup from a clean checkout.
+- **RNF-12** Measure query latency under a documented workload. Set targets after defining data volume, concurrency and infrastructure.
+- **RNF-13** Preserve compatibility within a public API version.
+- **RNF-14** Verify that adding a source preserves existing series contracts and tests.
+
+## Business rules
+
+- **RN-01** Every observation belongs to an official series and includes all dimensions needed to identify it, such as product and location.
+- **RN-02** Each observation has a reference period at the series frequency.
+- **RN-03** Repeating the current value creates no revision.
+- **RN-04** A change creates a revision even when the new value matches an older version.
+- **RN-05** At most one version applies per observation at any instant.
+- **RN-06** Omitting `asOf` selects the latest successful version per observation.
+- **RN-07** Use successful collection time for `asOf`. Proposed cutoff for YYYY-MM-DD is the end of that day in UTC, capped at request time for today.
+- **RN-08** The start period must precede or equal the end period.
+- **RN-09** A failed batch preserves the previous data and last successful update time.
+- **RN-10** Distinguish reference period, official publication time when available, and collection time. Revision coverage starts with the first successful collection, including for historical backfills.
+- **RN-11** Accept negative values where the series definition permits them.
+- **RN-12** Preserve the distinction between zero and missing data.
+
+## MVP acceptance scenarios
+
+Use synthetic fixtures for each source. The numbers below are test values.
+
+1. Import one series per source and verify metadata, precision and period boundaries. Check that ANP product and location filters exclude unrelated observations.
+2. Collect 0.45, 0.45, 0.47 and 0.45 on four consecutive days for one observation. Expect three versions. Day two returns 0.45, day three returns 0.47 and the default returns 0.45.
+3. Return HTTP 400 for reversed periods or invalid or future cutoffs. Return an empty collection for a valid query with no matches. For cutoffs before coverage, explicitly report the coverage start.
+4. Retry concurrently, interrupt a batch and simulate an outage. Verify uniqueness, traceable failures and continued access to the last successful data.
+5. Run the same public query without a key and with a valid key. Expect HTTP 200 and identical data. Expect HTTP 401 for an invalid or revoked key. Verify that anonymous users and consumer keys cannot perform administrative actions.
+6. Exhaust each quota separately. Expect HTTP 429 and `Retry-After`. Verify that a valid key still works from an IP that exhausted its anonymous quota and that other consumers retain their quotas.
+7. Request, rotate and revoke a key. Verify replacement access, rejection after revocation, protection against managing another consumer's keys and absence of secrets in logs.
+
+8. Simulate each source's scheduled time. Verify that the corresponding import starts automatically and records its outcome.
+9. Simulate a failed import. Verify that a consumer key cannot trigger reprocessing. Have an authorized operator retry the same scope after recovery. Confirm that the retry links to the failed attempt and creates no duplicate observations or revisions.
+
+## Open decisions
+
+- F0.2 — Verify series identifiers, definitions, formats, granularity, revisions, schedules, attribution and reuse terms with each official source.
+- F0.3 — Confirm owner verification during registration and key management, quota values and windows, query limits, cutoff timezone and coverage errors.
+
+## Security references
+
+- [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
+- [OWASP API4 — Unrestricted Resource Consumption](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
