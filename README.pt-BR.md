@@ -39,7 +39,13 @@ npm ci
 npm run dev
 ```
 
-O servidor de desenvolvimento usa `http://127.0.0.1:3000` por padrão. Nesta etapa, uma requisição para `/` retorna HTTP `404` porque as rotas de dados ainda estão em desenvolvimento. O [guia de desenvolvimento local (em inglês)](docs/local-development.md) cobre as variáveis de ambiente, o PostgreSQL e os comandos de verificação.
+Verifique se o servidor HTTP local responde. Se você alterou a porta padrão, use a porta exibida na inicialização.
+
+```powershell
+curl.exe -i http://127.0.0.1:3000/health
+```
+
+`GET /health` retorna HTTP `200` com o corpo `{"status":"ok"}` em `application/json`. A rota verifica o processo HTTP de forma independente do banco e das fontes de dados. Consulte o [guia de desenvolvimento local (em inglês)](docs/local-development.md) para configurar o ambiente e verificar o banco.
 
 ## Documentação e contribuições
 

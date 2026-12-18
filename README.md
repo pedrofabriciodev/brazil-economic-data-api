@@ -39,7 +39,13 @@ npm ci
 npm run dev
 ```
 
-The development server defaults to `http://127.0.0.1:3000`. At this stage, a request to `/` returns HTTP `404` because the data routes are still in development. See the [local development guide](docs/local-development.md) for environment settings, PostgreSQL and the available checks.
+Check that the local HTTP server is responding. Use the port printed at startup if you changed the default.
+
+```powershell
+curl.exe -i http://127.0.0.1:3000/health
+```
+
+`GET /health` returns HTTP `200` with an `application/json` body of `{"status":"ok"}`. It checks the HTTP process independently of the database and data providers. See the [local development guide](docs/local-development.md) for environment settings and database checks.
 
 ## Documentation and contributions
 
