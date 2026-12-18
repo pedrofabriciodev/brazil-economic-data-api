@@ -1,0 +1,57 @@
+# Brazil Economic Data API
+
+[English — versão oficial](README.md)
+
+Projeto de API REST de código aberto para consultar dados econômicos oficiais do Brasil. A API permitirá consultar os valores mais recentes, explorar séries históricas e identificar a fonte de cada resultado.
+
+**Status: em desenvolvimento.** O servidor HTTP local e a configuração do PostgreSQL já estão disponíveis. A API pública, as rotas de dados, as importações e o Swagger UI estão previstos para o MVP. Ainda não há URL pública nem cadastro de chaves.
+
+## Dados previstos para o MVP
+
+| Fonte | Dados |
+| --- | --- |
+| IBGE | Variação mensal do IPCA nacional. |
+| Banco Central do Brasil | Meta da Selic, Selic efetiva anualizada e cotações PTAX de compra e venda do dólar em reais, com taxas de fechamento e boletins intradiários disponíveis. |
+| ANP | Preços pesquisados no varejo de gasolina comum e aditivada, etanol, diesel S10 e S500, GNV e GLP. Estatísticas oficiais semanais e mensais nos níveis geográficos publicados pela ANP. |
+
+Consulte a [documentação das fontes](docs/data-sources.pt-BR.md) para conferir a cobertura e os identificadores das séries.
+
+## Como será o acesso à API
+
+- **Dados atuais e históricos.** Consulte o último valor disponível por padrão ou selecione uma data ou um período de referência anterior. Quando disponível, `asOf` permite consultar os dados que a API já havia registrado até um instante escolhido, com base no momento em que cada coleta foi concluída com sucesso.
+- **Origem e atualização.** Os resultados indicarão a fonte, a unidade, o período de referência e a última atualização bem-sucedida. As consultas usarão dados armazenados, que permanecem disponíveis durante falhas nas fontes.
+- **JSON e documentação interativa.** Dados e erros serão retornados em JSON. O Swagger UI está previsto para `/api/docs` e permitirá explorar e testar as operações publicadas.
+- **Acesso gratuito com chave opcional.** O acesso anônimo e o acesso com chave oferecem os mesmos dados públicos. A chave é somente para leitura, exige verificação por e-mail e permite mais requisições.
+
+| Modalidade prevista | Requisições por minuto | Requisições por dia |
+| --- | ---: | ---: |
+| Anônima, por IP | 30 | 1.000 |
+| Com chave, por consumidor | 120 | 10.000 |
+
+Os limites são valores iniciais e podem mudar. Ao atingir um deles, a API retornará HTTP `429` com o cabeçalho `Retry-After`. Veja o [escopo do MVP](docs/mvp.pt-BR.md) e a [decisão sobre acesso à API (em inglês)](docs/adr/0007-api-access-strategy.md).
+
+## Executar localmente
+
+Com Node.js 24 e npm instalados, execute na raiz do repositório:
+
+```powershell
+npm ci
+npm run dev
+```
+
+O servidor de desenvolvimento usa `http://127.0.0.1:3000` por padrão. Nesta etapa, uma requisição para `/` retorna HTTP `404` porque as rotas de dados ainda estão em desenvolvimento. O [guia de desenvolvimento local (em inglês)](docs/local-development.md) cobre as variáveis de ambiente, o PostgreSQL e os comandos de verificação.
+
+## Documentação e contribuições
+
+| Tema | Português | Inglês |
+| --- | --- | --- |
+| Escopo do MVP | [Consultar](docs/mvp.pt-BR.md) | [Ler](docs/mvp.md) |
+| Requisitos | [Consultar](docs/requirements.pt-BR.md) | [Ler](docs/requirements.md) |
+| Fontes de dados | [Consultar](docs/data-sources.pt-BR.md) | [Ler](docs/data-sources.md) |
+| Arquitetura | [Consultar](docs/architecture.pt-BR.md) | [Ler](docs/architecture.md) |
+
+Acompanhe as entregas nas [milestones do GitHub](https://github.com/pedrofabriciodev/brazil-economic-data-api/milestones). Use as [issues](https://github.com/pedrofabriciodev/brazil-economic-data-api/issues) para relatar problemas, tirar dúvidas sobre o projeto ou propor melhorias.
+
+## Licença
+
+O código-fonte do projeto está disponível sob a [licença MIT](LICENSE). Para informações sobre os conjuntos de dados, consulte a [documentação das fontes](docs/data-sources.pt-BR.md).
