@@ -1,0 +1,167 @@
+name: Set up roadmap issues
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview changes without creating or closing issues
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: setup-backlog
+  cancel-in-progress: false
+
+jobs:
+  backlog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate and process the official backlog
+        uses: actions/github-script@v9
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        with:
+          retries: 0
+          script: |
+            const fs = require('node:fs')
+            const tasks = JSON.parse(fs.readFileSync('.github/backlog/issues.json', 'utf8'))
+            const dryRun = process.env.DRY_RUN !== 'false'
+            const repo = context.repo
+            const issues = github.rest.issues
+            const page = { ...repo, per_page: 100 }
+            const defaultBranch = context.payload.repository.default_branch
+            const repoUrl = context.payload.repository.html_url
+            const completed = new Set(['F0.1', 'F0.2', 'F0.3', 'F0.4'])
+
+            function check(condition, message) {
+              if (!condition) throw new Error(message)
+            }
+
+            check(context.ref === 'refs/heads/' + defaultBranch, 'Select the default branch.')
+            const phaseSizes = [5, 7, 5, 6, 5, 5, 5, 6]
+            const expected = phaseSizes.flatMap((size, phase) =>
+              Array.from({ length: size }, (_, index) => 'F' + phase + '.' + (index + 1))
+            )
+            check(tasks.length === expected.length, 'Expected 44 roadmap tasks.')
+
+            const labels = await github.paginate(issues.listLabelsForRepo, page)
+            const milestones = await github.paginate(issues.listMilestones, { ...page, state: 'all' })
+            const history = await github.paginate(issues.listForRepo, { ...page, state: 'all' })
+            const labelNames = new Map(labels.map(label => [label.name.toLowerCase(), label.name]))
+            const milestoneNumbers = new Map(milestones.map(item => [item.title, item.number]))
+            const existing = new Map()
+            const seen = new Set()
+
+            // Validate the entire plan before publishing anything.
+            for (const [index, task] of tasks.entries()) {
+              const { id } = task
+              check(id === expected[index], 'Expected roadmap ID ' + expected[index])
+              check(task.title && task.objective && task.tasks.length && task.acceptance.length, id + ': incomplete issue')
+              check(task.dependsOn.every(dep => seen.has(dep)), id + ': missing or out-of-order dependency')
+              check(task.references.length && task.references.every(path => fs.existsSync(path)), id + ': missing document')
+              check(Boolean(task.completedBy?.length) === completed.has(id), id + ': check completion evidence')
+              check(task.labels.length && task.labels.every(name => labelNames.has(name.toLowerCase())), id + ': missing label')
+              if (!id.startsWith('F0.')) {
+                check(milestoneNumbers.has(task.milestone), id + ': missing milestone ' + task.milestone)
+              }
+              seen.add(id)
+
+              // Keep identity across title changes and include previously closed issues.
+              const marker = '<!-- roadmap:' + id + ' -->'
+              const matches = history.filter(issue => !issue.pull_request && (
+                issue.body?.includes(marker) || issue.title.startsWith('[' + id + ']')
+              ))
+              check(matches.length <= 1, id + ': multiple matching issues, review manually')
+              const match = matches[0]
+              if (match) {
+                check(![...existing.values()].some(issue => issue.number === match.number), id + ': ambiguous identity')
+                existing.set(id, match)
+              }
+            }
+
+            function issueBody(task) {
+              const checkbox = task.completedBy ? '- [x] ' : '- [ ] '
+              const dependencies = task.dependsOn.map(id => {
+                const issue = existing.get(id)
+                return '- ' + id + (issue ? ' (#' + issue.number + ')' : '')
+              })
+              const lines = [
+                '<!-- roadmap:' + task.id + ' -->',
+                '## Objective', task.objective,
+                '## Tasks', task.tasks.map(text => checkbox + text).join('\n'),
+                '## Acceptance criteria', task.acceptance.map(text => checkbox + text).join('\n'),
+                '## Dependencies', dependencies.join('\n') || 'None.',
+                '## References',
+                task.references.map(path => '- [' + path + '](' + repoUrl + '/blob/' + defaultBranch + '/' + path + ')').join('\n')
+              ]
+              if (task.completedBy) lines.push('## Completion evidence', task.completedBy.join(', '))
+              return lines.join('\n\n')
+            }
+
+            // Space writes to the Issues API. On failure, resume with a fresh inventory.
+            async function writeIssue(operation, parameters) {
+              const result = await operation({ ...repo, ...parameters })
+              await new Promise(resolve => setTimeout(resolve, 1100))
+              return result.data
+            }
+
+            const rows = [['Roadmap task', 'Labels', 'Milestone', 'Result'].map(data => ({ data, header: true }))]
+            let created = 0
+            let closed = 0
+            let current
+            try {
+              for (const task of tasks) {
+                current = task.id
+                const title = '[' + task.id + '] ' + task.title
+                const names = task.labels.map(name => labelNames.get(name.toLowerCase()))
+                let issue = existing.get(task.id)
+                let result = issue ? 'Existing #' + issue.number : 'Would create'
+
+                if (!issue && !dryRun) {
+                  issue = await writeIssue(issues.create, {
+                    title, body: issueBody(task), labels: names,
+                    milestone: milestoneNumbers.get(task.milestone)
+                  })
+                  existing.set(task.id, issue)
+                  created++
+                  result = 'Created #' + issue.number
+                }
+
+                // Resume a run interrupted between creation and closure. Never close a manual match.
+                if (completed.has(task.id) && issue?.state !== 'closed') {
+                  if (issue && (issue.user.login !== 'github-actions[bot]' ||
+                      !issue.body?.includes('<!-- roadmap:' + task.id + ' -->'))) {
+                    result += ' (review closure manually)'
+                    core.warning(task.id + ': existing issue requires manual review')
+                  } else if (dryRun) {
+                    result += ' and close'
+                  } else {
+                    await writeIssue(issues.update, {
+                      issue_number: issue.number, state: 'closed', state_reason: 'completed'
+                    })
+                    closed++
+                    result += ' and closed'
+                  }
+                }
+                rows.push([title, names.join(', '), task.milestone || 'Planning', result])
+                core.info(task.id + ' ' + result)
+              }
+            } catch (error) {
+              core.setFailed(current + ': ' + error.message)
+            } finally {
+              await core.summary
+                .addHeading(dryRun ? 'Backlog preview' : 'Backlog setup')
+                .addRaw('Processed ' + (rows.length - 1) + '/44. Created ' + created + ', closed ' + closed + '.')
+                .addTable(rows)
+                .write()
+            }
