@@ -1,0 +1,760 @@
+[
+  {
+    "id": "F0.1",
+    "title": "Define functional and non-functional requirements",
+    "objective": "Describe the behavior consumers and operators expect from the API.",
+    "tasks": [
+      "Specify functional requirements, quality goals and business rules",
+      "Write acceptance scenarios for successful and failed operations"
+    ],
+    "acceptance": [
+      "Both editions use matching requirement IDs",
+      "The scenarios cover history, revisions, failures and access controls"
+    ],
+    "dependsOn": [],
+    "references": ["docs/requirements.md"],
+    "labels": ["documentation"],
+    "milestone": null,
+    "completedBy": ["27deaf5"]
+  },
+  {
+    "id": "F0.2",
+    "title": "Validate official data sources and formats",
+    "objective": "Establish how to obtain and interpret official data from IBGE, BCB and ANP.",
+    "tasks": [
+      "Inspect API responses and file layouts",
+      "Record coverage, calendars, units, reuse terms and outstanding checks"
+    ],
+    "acceptance": [
+      "The source guide identifies the selected series and file formats",
+      "Examples distinguish missing data from zero and record unresolved provider questions"
+    ],
+    "dependsOn": ["F0.1"],
+    "references": ["docs/data-sources.md"],
+    "labels": ["research", "documentation"],
+    "milestone": null,
+    "completedBy": ["215139e"]
+  },
+  {
+    "id": "F0.3",
+    "title": "Define the MVP scope",
+    "objective": "Set the boundary and release criteria for the first public API.",
+    "tasks": [
+      "Select the initial indicators and fuel products",
+      "Agree on access tiers, response formats and later increments"
+    ],
+    "acceptance": [
+      "The MVP checklist covers all three institutions",
+      "The two editions agree on quotas, historical coverage and deferred features"
+    ],
+    "dependsOn": ["F0.1", "F0.2"],
+    "references": ["docs/mvp.md", "docs/requirements.md"],
+    "labels": ["documentation"],
+    "milestone": null,
+    "completedBy": ["f58560c"]
+  },
+  {
+    "id": "F0.4",
+    "title": "Define software architecture and technology stack",
+    "objective": "Record how modules, processes and storage support the MVP.",
+    "tasks": [
+      "Document boundaries, dependencies and the release strategy",
+      "Capture the accepted decisions and their trade-offs in ADRs"
+    ],
+    "acceptance": [
+      "Both architecture editions describe the API and worker entry points",
+      "Seven decision records cover synchronization, versioning, access and API contracts"
+    ],
+    "dependsOn": ["F0.3"],
+    "references": ["docs/architecture.md", "docs/mvp.md"],
+    "labels": ["documentation", "area: infrastructure"],
+    "milestone": null,
+    "completedBy": ["9501294", "a10bca6"]
+  },
+  {
+    "id": "F0.5",
+    "title": "Set up the repository and project backlog",
+    "objective": "Make all 44 roadmap tasks traceable from GitHub and the project documentation.",
+    "tasks": [
+      "Configure the repository, board, labels and milestones",
+      "Create and verify the issues and publish the bilingual roadmap"
+    ],
+    "acceptance": [
+      "Each official ID maps to one issue in the project and both roadmap editions",
+      "The first four planning issues are completed and version milestones match the release plan"
+    ],
+    "dependsOn": ["F0.4"],
+    "references": ["docs/architecture.md", "docs/mvp.md"],
+    "labels": ["Chore", "documentation"],
+    "milestone": null
+  },
+  {
+    "id": "F1.1",
+    "title": "Configure Node.js and TypeScript",
+    "objective": "Establish a reproducible Node.js 24 LTS project with strict TypeScript.",
+    "tasks": [
+      "Initialize npm and configure ES modules with NodeNext",
+      "Set up TypeScript, Node types, tsx and development, type-check and build scripts"
+    ],
+    "acceptance": [
+      "A clean npm install from the lockfile supports strict type checking and compilation",
+      "The development entry point runs and generated output is ignored by Git"
+    ],
+    "dependsOn": ["F0.5"],
+    "references": ["docs/architecture.md"],
+    "labels": ["Chore", "area: infrastructure"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.2",
+    "title": "Configure Express",
+    "objective": "Expose the HTTP application independently of the listening server.",
+    "tasks": [
+      "Install Express 5 and its types",
+      "Separate application assembly from server startup and register JSON parsing"
+    ],
+    "acceptance": [
+      "Tests can import the app without binding a network port",
+      "The server starts and accepts HTTP requests"
+    ],
+    "dependsOn": ["F1.1"],
+    "references": ["docs/architecture.md"],
+    "labels": ["Chore", "area: api"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.3",
+    "title": "Configure ESLint and Prettier",
+    "objective": "Give contributors reproducible checks for TypeScript quality and formatting.",
+    "tasks": [
+      "Configure ESLint with TypeScript rules and compatible Prettier settings",
+      "Add lint and formatting check scripts with generated files excluded"
+    ],
+    "acceptance": [
+      "Both checks pass on clean sources",
+      "A deliberate formatting violation is detected without rewriting files"
+    ],
+    "dependsOn": ["F1.1"],
+    "references": ["docs/architecture.md"],
+    "labels": ["Chore"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.4",
+    "title": "Validate environment configuration",
+    "objective": "Validate process configuration at startup while keeping credentials private.",
+    "tasks": [
+      "Define typed Zod schemas for required settings and defaults",
+      "Provide an example environment file with fictitious values"
+    ],
+    "acceptance": [
+      "Invalid settings stop startup with actionable errors and no secret values",
+      "Valid settings load consistently and local secrets stay outside version control"
+    ],
+    "dependsOn": ["F1.1"],
+    "references": ["docs/architecture.md", "docs/requirements.md"],
+    "labels": ["Chore", "area: infrastructure", "area: security"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.5",
+    "title": "Configure PostgreSQL and Docker Compose",
+    "objective": "Provide a reproducible local database and container setup.",
+    "tasks": [
+      "Configure PostgreSQL, persistent storage and readiness checks in Compose",
+      "Document local startup and isolate test data"
+    ],
+    "acceptance": [
+      "A clean checkout starts a healthy database with documented settings",
+      "A container restart preserves local data and tests use a separate database"
+    ],
+    "dependsOn": ["F1.4"],
+    "references": ["docs/architecture.md"],
+    "labels": ["Chore", "area: database", "area: infrastructure"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.6",
+    "title": "Configure Drizzle ORM",
+    "objective": "Give repositories a typed PostgreSQL connection and a migration workflow.",
+    "tasks": [
+      "Configure node-postgres pooling, Drizzle ORM and Drizzle Kit",
+      "Define schema paths, migration output and database scripts"
+    ],
+    "acceptance": [
+      "A database smoke query succeeds and releases its connection",
+      "Migration tooling reads the intended configuration without embedded credentials"
+    ],
+    "dependsOn": ["F1.5"],
+    "references": ["docs/architecture.md"],
+    "labels": ["Chore", "area: database"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F1.7",
+    "title": "Implement the health check endpoint",
+    "objective": "Expose minimal service health for operators under RF-20.",
+    "tasks": [
+      "Register the health route and response schema",
+      "Add a Supertest check and document the expected response"
+    ],
+    "acceptance": [
+      "A healthy process returns HTTP 200 with the documented JSON",
+      "The endpoint exposes no credentials and makes no upstream data requests"
+    ],
+    "dependsOn": ["F1.2", "F1.4"],
+    "references": ["docs/requirements.md", "docs/architecture.md"],
+    "labels": ["enhancement", "area: api"],
+    "milestone": "v0.1.0"
+  },
+  {
+    "id": "F2.1",
+    "title": "Model official data sources",
+    "objective": "Trace every imported series to its institution and source dataset.",
+    "tasks": [
+      "Model stable source identifiers, attribution and retrieval metadata",
+      "Represent the distinct IBGE, SGS, PTAX and ANP resources"
+    ],
+    "acceptance": [
+      "Each source can be resolved from a stored series",
+      "Repeated registration preserves one record for the same source identity"
+    ],
+    "dependsOn": ["F1.6"],
+    "references": ["docs/data-sources.md", "docs/requirements.md"],
+    "labels": ["area: database"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F2.2",
+    "title": "Model economic indicators",
+    "objective": "Describe frequency, unit and source-specific identifiers in the catalog.",
+    "tasks": [
+      "Define series identifiers, frequencies, units and geographic scope",
+      "Distinguish rate definitions and exchange rate measures"
+    ],
+    "acceptance": [
+      "IPCA metadata identifies SIDRA 1737 and variable 63",
+      "Fixtures distinguish the two Selic series and preserve source attribution"
+    ],
+    "dependsOn": ["F2.1"],
+    "references": ["docs/requirements.md", "docs/data-sources.md"],
+    "labels": ["area: database", "area: indicators"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F2.3",
+    "title": "Model historical observations and revisions",
+    "objective": "Support current and point-in-time reads of precise economic observations.",
+    "tasks": [
+      "Define observation identity, reference periods and decimal representation",
+      "Track successful collection separately from publication and modification times"
+    ],
+    "acceptance": [
+      "Repeating a value preserves its original version and a correction creates another",
+      "An earlier asOf cutoff selects the correct version and reports coverage"
+    ],
+    "dependsOn": ["F2.2"],
+    "references": ["docs/requirements.md", "docs/adr/0004-temporal-versioning.md"],
+    "labels": ["area: database", "area: indicators"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F2.4",
+    "title": "Model import execution records",
+    "objective": "Track the lifecycle and provenance of each import attempt.",
+    "tasks": [
+      "Record source, scope, counts, timestamps, status and failure details",
+      "Link retries and successful observations to their originating run"
+    ],
+    "acceptance": [
+      "An operator can trace a failed run to its retry",
+      "A failed batch preserves the last successful checkpoint"
+    ],
+    "dependsOn": ["F2.1"],
+    "references": ["docs/requirements.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["area: database", "area: imports"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F2.5",
+    "title": "Create versioned migrations and database constraints",
+    "objective": "Enforce identity and publication integrity in PostgreSQL.",
+    "tasks": [
+      "Generate and review versioned migrations and query indexes",
+      "Add foreign keys, uniqueness constraints and concurrency checks"
+    ],
+    "acceptance": [
+      "The migration chain applies to an empty database and a second run has no pending changes",
+      "Concurrent imports cannot create duplicate current versions"
+    ],
+    "dependsOn": ["F2.3", "F2.4"],
+    "references": ["docs/architecture.md", "docs/adr/0004-temporal-versioning.md"],
+    "labels": ["area: database", "Chore"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F3.1",
+    "title": "Integrate IBGE monthly IPCA",
+    "objective": "Collect the national monthly IPCA change from SIDRA table 1737.",
+    "tasks": [
+      "Validate variable 63 and national scope against metadata",
+      "Backfill available months in batches and recheck modified periods"
+    ],
+    "acceptance": [
+      "The January 2024 fixture yields 0.42 percent and negative values survive import",
+      "Missing markers stay distinct from zero and unchanged data creates no revision"
+    ],
+    "dependsOn": ["F2.5"],
+    "references": ["docs/data-sources.md", "docs/adr/0003-data-synchronization.md"],
+    "labels": ["enhancement", "area: imports", "area: indicators"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F3.2",
+    "title": "Integrate Banco Central Selic and PTAX data",
+    "objective": "Support both SGS interest rate series and Olinda USD/BRL bulletins.",
+    "tasks": [
+      "v0.3.0 — Import SGS 432 and 1178 in intervals up to ten years and expose both histories",
+      "v0.4.0 — Import closing and intraday PTAX quotes and expose the latest available bulletin",
+      "Apply configurable overlap windows and reconciliation to both providers"
+    ],
+    "acceptance": [
+      "The weekend fixture preserves the target and the gap in the effective rate",
+      "Quotes start within the BRL era and distinct bulletins in one second survive",
+      "Overlapping endpoints preserve one closing quote and asOf selects the latest eligible bulletin"
+    ],
+    "dependsOn": ["F2.5"],
+    "references": ["docs/data-sources.md", "docs/adr/0003-data-synchronization.md", "docs/requirements.md"],
+    "labels": ["enhancement", "area: imports", "area: indicators", "area: exchange-rates"],
+    "milestone": "v0.4.0"
+  },
+  {
+    "id": "F3.3",
+    "title": "Import ANP fuel price files",
+    "objective": "Load the first five years of individual ANP surveys and preserve history as new files arrive.",
+    "tasks": [
+      "Validate historical headers, product aliases, units and retailer identity",
+      "Stream CSV and ZIP inputs into bounded staging batches and track file provenance"
+    ],
+    "acceptance": [
+      "All seven products retain the correct units and survey dates",
+      "Overlapping releases produce no duplicate prices and failed batches preserve published data"
+    ],
+    "dependsOn": ["F2.5"],
+    "references": ["docs/data-sources.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["enhancement", "area: fuels", "area: imports"],
+    "milestone": "v0.5.0"
+  },
+  {
+    "id": "F3.4",
+    "title": "Normalize economic data across providers",
+    "objective": "Establish normalization rules at the first integration and apply them as providers join.",
+    "tasks": [
+      "Map source periods, units, decimal values and geographic identifiers into typed inputs",
+      "Provide reusable fixtures for subsequent adapters"
+    ],
+    "acceptance": [
+      "IPCA month keys become valid reference months and negative rates retain precision",
+      "The conversion distinguishes absent data from zero and reports unsupported values"
+    ],
+    "dependsOn": ["F2.3"],
+    "references": ["docs/data-sources.md", "docs/requirements.md"],
+    "labels": ["enhancement", "area: imports"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F3.5",
+    "title": "Validate and deduplicate imports",
+    "objective": "Protect published observations against invalid inputs and duplicate imports.",
+    "tasks": [
+      "Validate provider payloads and record rejection reasons",
+      "Compare values against the current version inside a safe publication boundary"
+    ],
+    "acceptance": [
+      "Concurrent replays preserve one current version",
+      "A change followed by a return to an older value creates two distinct revisions"
+    ],
+    "dependsOn": ["F2.5", "F3.4"],
+    "references": ["docs/requirements.md", "docs/adr/0004-temporal-versioning.md"],
+    "labels": ["area: imports", "area: database"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F3.6",
+    "title": "Handle external integration failures",
+    "objective": "Classify provider errors and protect published data during failed retrievals.",
+    "tasks": [
+      "v0.2.0 — Set timeouts and bounded retries with jitter for transient IBGE failures",
+      "v0.3.0 — Distinguish expected SGS gaps from malformed payloads and provider errors"
+    ],
+    "acceptance": [
+      "Tests cover retry exhaustion and respect Retry-After for throttling",
+      "An SGS 1178 weekend response with HTTP 404 and Value(s) not found is treated as a gap without masking unrelated 404 errors",
+      "Invalid payloads preserve previously published data and record an actionable failure"
+    ],
+    "dependsOn": ["F2.4", "F3.1"],
+    "references": ["docs/data-sources.md", "docs/adr/0003-data-synchronization.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["area: imports", "testing"],
+    "milestone": "v0.3.0"
+  },
+  {
+    "id": "F4.1",
+    "title": "Expose the indicator catalog",
+    "objective": "Help consumers discover available series and their origins under RF-16.",
+    "tasks": [
+      "Query the persisted catalog and expose series metadata",
+      "Describe the response in the generated contract and add HTTP tests"
+    ],
+    "acceptance": [
+      "Responses include definitions, units, frequency, source and filters",
+      "The catalog works during an upstream outage"
+    ],
+    "dependsOn": ["F1.2", "F2.2"],
+    "references": ["docs/requirements.md", "docs/mvp.md"],
+    "labels": ["enhancement", "area: api", "area: indicators"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F4.2",
+    "title": "Expose historical and point-in-time queries",
+    "objective": "Return persisted series history with revision-aware selection.",
+    "tasks": [
+      "Implement chronological range reads with latest and asOf semantics",
+      "Expose freshness and revision coverage metadata and document examples"
+    ],
+    "acceptance": [
+      "Inclusive boundaries and synthetic revisions return expected values",
+      "Cutoffs before coverage report its start and valid empty searches return an empty collection"
+    ],
+    "dependsOn": ["F3.1", "F3.5"],
+    "references": ["docs/requirements.md", "docs/adr/0004-temporal-versioning.md"],
+    "labels": ["enhancement", "area: api", "area: indicators"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F4.3",
+    "title": "Implement filters and stable pagination",
+    "objective": "Bound query cost while keeping historical results predictable.",
+    "tasks": [
+      "Validate inclusive ranges, series frequency, sort keys and page size",
+      "Use deterministic ordering and document query limits"
+    ],
+    "acceptance": [
+      "Stable data spans consecutive pages without missing or repeated records",
+      "Invalid periods and oversized requests produce documented client errors"
+    ],
+    "dependsOn": ["F4.2"],
+    "references": ["docs/requirements.md", "docs/architecture.md"],
+    "labels": ["enhancement", "area: api"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F4.4",
+    "title": "Expose fuel prices and official aggregates",
+    "objective": "Provide individual retailer queries and official ANP statistics.",
+    "tasks": [
+      "v0.5.0 — Support retailer search, survey history, geographic and brand filters and comparable price sorting",
+      "v0.6.0 — Import official weekly and monthly workbooks and expose all available geographic levels"
+    ],
+    "acceptance": [
+      "Individual queries identify the retailer, product, unit and survey date",
+      "Aggregate fixtures preserve published means, minima, maxima and sample counts where available",
+      "The weighted state mean remains distinct from a simple retailer average"
+    ],
+    "dependsOn": ["F3.3", "F4.3"],
+    "references": ["docs/requirements.md", "docs/data-sources.md"],
+    "labels": ["enhancement", "area: api", "area: fuels"],
+    "milestone": "v0.6.0"
+  },
+  {
+    "id": "F4.5",
+    "title": "Standardize API responses and errors",
+    "objective": "Offer stable JSON contracts for data and failures.",
+    "tasks": [
+      "Translate application errors centrally to HTTP status, stable code and actionable message",
+      "Document shared response schemas and add contract checks"
+    ],
+    "acceptance": [
+      "Invalid input returns the documented 400 response",
+      "Unexpected failures hide credentials, upstream payloads and stack traces"
+    ],
+    "dependsOn": ["F1.2"],
+    "references": ["docs/requirements.md", "docs/architecture.md"],
+    "labels": ["area: api", "enhancement"],
+    "milestone": "v0.2.0"
+  },
+  {
+    "id": "F5.1",
+    "title": "Implement API key enrollment and management",
+    "objective": "Offer optional read-only access keys with verified email ownership.",
+    "tasks": [
+      "Integrate Resend with expiring single-use links and generic acknowledgments",
+      "Implement issuance, secure verification, rotation and revocation"
+    ],
+    "acceptance": [
+      "Concurrent redemption succeeds once and the new key is displayed once",
+      "Anonymous access works and invalid or revoked keys return 401",
+      "Consumers cannot manage another account or run privileged imports"
+    ],
+    "dependsOn": ["F4.5", "F2.5"],
+    "references": ["docs/requirements.md", "docs/adr/0007-api-access-strategy.md"],
+    "labels": ["enhancement", "area: security", "area: api"],
+    "milestone": "v0.7.0"
+  },
+  {
+    "id": "F5.2",
+    "title": "Enforce request and enrollment limits",
+    "objective": "Bound usage by IP and authenticated consumer while protecting email verification.",
+    "tasks": [
+      "Configure the four RF-23 quotas and document window and restart behavior",
+      "Throttle invalid keys and repeated verification requests"
+    ],
+    "acceptance": [
+      "Default anonymous limits are 30 per minute and 1,000 per day and authenticated limits are 120 and 10,000",
+      "Each limit independently returns 429 with Retry-After and resets as documented"
+    ],
+    "dependsOn": ["F5.1"],
+    "references": ["docs/requirements.md", "docs/adr/0007-api-access-strategy.md"],
+    "labels": ["area: security", "area: api"],
+    "milestone": "v0.7.0"
+  },
+  {
+    "id": "F5.3",
+    "title": "Schedule automatic data collection",
+    "objective": "Run collection in an independent worker on provider-specific schedules.",
+    "tasks": [
+      "Wire node-cron jobs and startup recovery for missed periods",
+      "Coordinate scheduled and manual attempts with session advisory locks"
+    ],
+    "acceptance": [
+      "Simulated schedules dispatch the intended job for each provider",
+      "Two competing sessions run one job and record the skipped attempt",
+      "Locks are released safely on completion or failure"
+    ],
+    "dependsOn": ["F3.2", "F4.4"],
+    "references": ["docs/architecture.md", "docs/adr/0003-data-synchronization.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["area: imports", "area: infrastructure"],
+    "milestone": "v0.8.0"
+  },
+  {
+    "id": "F5.4",
+    "title": "Implement structured logging",
+    "objective": "Correlate HTTP requests, key management events and worker attempts.",
+    "tasks": [
+      "Configure Pino and request correlation across both entry points",
+      "Redact credentials, verification links and personal addresses"
+    ],
+    "acceptance": [
+      "An import failure can be traced by correlation ID and scope",
+      "Controlled log samples contain no raw API keys, tokens or email addresses"
+    ],
+    "dependsOn": ["F1.4"],
+    "references": ["docs/architecture.md", "docs/requirements.md"],
+    "labels": ["Chore", "area: infrastructure", "area: security"],
+    "milestone": "v0.8.0"
+  },
+  {
+    "id": "F5.5",
+    "title": "Recover and reprocess failed imports",
+    "objective": "Allow authorized recovery of interrupted or failed jobs without losing published data.",
+    "tasks": [
+      "Detect abandoned runs safely and link retries to their original attempts",
+      "Reconcile older periods and advance progress only after successful publication"
+    ],
+    "acceptance": [
+      "Retry after a mid-batch failure preserves uniqueness and earlier data",
+      "A consumer key cannot trigger reprocessing and an operator can trace both attempts"
+    ],
+    "dependsOn": ["F3.6", "F5.3"],
+    "references": ["docs/adr/0005-worker-execution.md", "docs/requirements.md"],
+    "labels": ["area: imports", "area: database"],
+    "milestone": "v0.8.0"
+  },
+  {
+    "id": "F6.1",
+    "title": "Consolidate unit tests",
+    "objective": "Build regression coverage alongside each increment and review it before release.",
+    "tasks": [
+      "Colocate Vitest specifications with domain rules and use cases",
+      "Exercise provider mappings, decimal handling and version selection using controlled fixtures"
+    ],
+    "acceptance": [
+      "The suite runs offline with deterministic results",
+      "Tests distinguish missing values, zero, negative values and reversions"
+    ],
+    "dependsOn": ["F1.1"],
+    "references": ["docs/requirements.md", "docs/architecture.md"],
+    "labels": ["testing"],
+    "milestone": "v0.9.0"
+  },
+  {
+    "id": "F6.2",
+    "title": "Consolidate integration tests",
+    "objective": "Exercise HTTP routes, persistence and worker behavior together.",
+    "tasks": [
+      "Run Supertest with isolated PostgreSQL and versioned migrations",
+      "Cover concurrent token redemption, advisory locks and staging failure"
+    ],
+    "acceptance": [
+      "The integration suite runs from an empty test database without production credentials",
+      "API contracts and transactional recovery are verified against controlled samples"
+    ],
+    "dependsOn": ["F1.7", "F2.5"],
+    "references": ["docs/requirements.md", "docs/mvp.md"],
+    "labels": ["testing", "area: database", "area: api"],
+    "milestone": "v0.9.0"
+  },
+  {
+    "id": "F6.3",
+    "title": "Test upstream outages and recovery",
+    "objective": "Verify that consumer queries remain available when providers fail.",
+    "tasks": [
+      "Simulate timeouts, throttling, invalid files and provider downtime",
+      "Recover the affected scope and compare data before and after retry"
+    ],
+    "acceptance": [
+      "Stored results and freshness metadata survive outages",
+      "Recovery updates only validated observations and preserves traceable failures"
+    ],
+    "dependsOn": ["F3.6", "F6.2"],
+    "references": ["docs/requirements.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["testing", "area: imports"],
+    "milestone": "v0.9.0"
+  },
+  {
+    "id": "F6.4",
+    "title": "Document the API with OpenAPI and Swagger UI",
+    "objective": "Maintain a generated OpenAPI 3.1 contract throughout implementation.",
+    "tasks": [
+      "Register public operations from Zod schemas and metadata",
+      "Serve Swagger UI at /api/docs and compare real responses against the contract"
+    ],
+    "acceptance": [
+      "Examples cover filters, errors, optional authentication and quotas",
+      "Interactive requests obey normal access controls and expose only public operations"
+    ],
+    "dependsOn": ["F4.5"],
+    "references": ["docs/requirements.md", "docs/adr/0006-openapi-generation.md"],
+    "labels": ["documentation", "area: api"],
+    "milestone": "v0.9.0"
+  },
+  {
+    "id": "F6.5",
+    "title": "Configure continuous integration",
+    "objective": "Validate pull requests from a clean checkout using GitHub Actions.",
+    "tasks": [
+      "Install from the lockfile and run formatting, lint, type and build checks",
+      "Run unit and integration suites with an isolated PostgreSQL service"
+    ],
+    "acceptance": [
+      "A clean run passes without live provider credentials",
+      "A deliberate test failure causes a failing check"
+    ],
+    "dependsOn": ["F1.3", "F6.1", "F6.2"],
+    "references": ["docs/architecture.md", "docs/mvp.md"],
+    "labels": ["Chore", "area: ci", "testing"],
+    "milestone": "v0.9.0"
+  },
+  {
+    "id": "F7.1",
+    "title": "Define production infrastructure",
+    "objective": "Select hosting for the API, worker and PostgreSQL based on measured requirements.",
+    "tasks": [
+      "Estimate storage and connection budgets and verify session lock support",
+      "Plan HTTPS, secret delivery, backups, recovery and monitoring"
+    ],
+    "acceptance": [
+      "The documented choice covers costs and resource limits",
+      "A representative import and query workload has measurable latency and recovery targets"
+    ],
+    "dependsOn": ["F5.3"],
+    "references": ["docs/architecture.md", "docs/adr/0005-worker-execution.md"],
+    "labels": ["area: infrastructure", "research"],
+    "milestone": "v1.0.0"
+  },
+  {
+    "id": "F7.2",
+    "title": "Deploy the public API",
+    "objective": "Publish the stable MVP after checking the release criteria.",
+    "tasks": [
+      "Verify reuse obligations, run migrations and deploy the API and worker",
+      "Check HTTPS, health, scheduled jobs, quotas and Swagger UI"
+    ],
+    "acceptance": [
+      "The public endpoint serves documented data and CI is green",
+      "Release checks include measured latency during import and a tested recovery procedure"
+    ],
+    "dependsOn": ["F7.1", "F5.5", "F6.3", "F6.4", "F6.5"],
+    "references": ["docs/mvp.md", "docs/data-sources.md"],
+    "labels": ["area: infrastructure", "area: api"],
+    "milestone": "v1.0.0"
+  },
+  {
+    "id": "F7.3",
+    "title": "Finalize the project README",
+    "objective": "Help users and contributors understand the released API.",
+    "tasks": [
+      "Document local setup, migrations, configuration and test commands",
+      "Link to the public contract interface, sources, attribution and release scope"
+    ],
+    "acceptance": [
+      "A clean checkout follows the documented setup successfully",
+      "Links work and examples distinguish available features from planned work"
+    ],
+    "dependsOn": ["F6.4"],
+    "references": ["docs/architecture.md", "docs/mvp.md"],
+    "labels": ["documentation"],
+    "milestone": "v1.0.0"
+  },
+  {
+    "id": "F7.4",
+    "title": "Create API consumption examples",
+    "objective": "Demonstrate how to consume the deployed API from client applications.",
+    "tasks": [
+      "Provide runnable examples for IPCA, Selic, exchange rates and fuel prices",
+      "Include anonymous and authenticated requests with placeholders and error handling"
+    ],
+    "acceptance": [
+      "Example responses match the deployed contract",
+      "A reader can reproduce a historical query and handle an exhausted quota"
+    ],
+    "dependsOn": ["F7.2", "F7.3"],
+    "references": ["docs/requirements.md", "docs/mvp.md"],
+    "labels": ["documentation", "area: api"],
+    "milestone": "v1.0.0"
+  },
+  {
+    "id": "F7.5",
+    "title": "Add the project to the portfolio",
+    "objective": "Present the project and its engineering decisions to potential employers.",
+    "tasks": [
+      "Describe the problem, architecture and a verified data flow",
+      "Link the repository, documentation and live demo"
+    ],
+    "acceptance": [
+      "Public links work and examples use actual released capabilities",
+      "The portfolio explains a trade-off and supports any performance claims with measurements"
+    ],
+    "dependsOn": ["F7.4"],
+    "references": ["docs/mvp.md", "docs/architecture.md"],
+    "labels": ["documentation"],
+    "milestone": "v1.0.0"
+  },
+  {
+    "id": "F7.6",
+    "title": "Publish the project on LinkedIn",
+    "objective": "Share the release, learning outcomes and a practical example with a professional audience.",
+    "tasks": [
+      "Draft a short announcement with a verified use case",
+      "Have the maintainer review and publish the final text"
+    ],
+    "acceptance": [
+      "The published post links to the repository and a working example",
+      "The issue records the public post URL"
+    ],
+    "dependsOn": ["F7.5"],
+    "references": ["docs/mvp.md", "docs/architecture.md"],
+    "labels": ["documentation"],
+    "milestone": "v1.0.0"
+  }
+]
