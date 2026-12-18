@@ -2,7 +2,7 @@
 
 **Official English version** · [Português para consulta](requirements.pt-BR.md)
 
-F0.1 draft for review. This document describes planned behavior. Use the same identifiers in both editions and update them together.
+This document describes planned behavior. Keep identifiers aligned across both editions. See [Data sources](data-sources.md) for integration decisions and sample responses.
 
 ## Release scope
 
@@ -28,10 +28,18 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 ### Data and discovery
 
 - **RF-11** Provide the national monthly IPCA percentage change from IBGE.
-- **RF-12** Provide a BCB Selic series with an explicit rate definition and unit.
-- **RF-13** Provide a BCB USD/BRL series identifying the quotation type and reference time.
-- **RF-14** Provide ANP gasoline, ethanol and diesel prices. Identify product, price measure, period and unit.
+- **RF-12** Provide the Copom Selic target (SGS 432) and the effective Selic annualized on a 252-business-day basis (SGS 1178) as separate daily series in percent per year.
+- **RF-13** Provide daily PTAX closing buy and sell rates in BRL per USD from the first available quote on or after 1994-07-01.
+- **RF-34** Provide the available USD/BRL opening and intermediate bulletins for a selected day, including both rates, bulletin type and source timestamp.
+- **RF-35** Return the most recent successfully collected USD/BRL bulletin by quotation time, including its type, timestamp and both rates. Apply any `asOf` cutoff before selecting the latest bulletin.
+- **RF-14** Provide ANP retail prices for regular and additive gasoline C, hydrated ethanol, diesel B S10 and S500, natural gas for vehicles (GNV) and 13 kg LPG cylinders (GLP P13).
 - **RF-15** Support state and municipality filters where available. Document geographic coverage by series.
+- **RF-36** Find surveyed retailers by name or CNPJ, including fuel stations and LPG retailers.
+- **RF-37** Return the consumer sale price by retailer, product, unit and survey date.
+- **RF-38** Provide retailer price history. Initially load the preceding five years of available observations and retain them as new observations arrive.
+- **RF-39** Provide all available official weekly and monthly retail aggregates by country, region, state and municipality, including mean, minimum, maximum and sample count where published.
+- **RF-40** Filter retailers by brand, product and location.
+- **RF-41** Support sorting by survey date and by price within a comparable product and unit.
 - **RF-16** List series with definitions, frequency, units, source attribution and supported filters.
 
 ### REST and access
@@ -40,7 +48,7 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RF-18** Paginate large results in a stable order. Enforce page size and query range limits.
 - **RF-19** Return consistent errors with HTTP status, stable error code and actionable message.
 - **RF-20** Provide a health check with minimal service status information.
-- **RF-21** Publish an OpenAPI 3.1 contract and interactive documentation covering authentication, quotas, filters and errors.
+- **RF-21** Generate OpenAPI 3.1 in memory from Zod schemas and operation metadata. Serve public operations through Swagger UI at `/api/docs` without a dedicated specification download route. Document authentication, quotas, filters and errors. Apply normal access controls to interactive requests.
 - **RF-22** Allow public queries without registration. Accept an optional read-only API key in a request header for higher quotas. Both modes cover the catalog, history, `asOf` and fuel queries.
 - **RF-23** Apply a lower quota per IP to anonymous requests and a higher quota per authenticated consumer. Throttle invalid authentication attempts. Document quotas and retry rules.
 - **RF-31** Allow consumers to request a free API key through automated registration.
@@ -91,6 +99,13 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RN-10** Distinguish reference period, official publication time when available, and collection time. Revision coverage starts with the first successful collection, including for historical backfills.
 - **RN-11** Accept negative values where the series definition permits them.
 - **RN-12** Preserve the distinction between zero and missing data.
+- **RN-13** Assess gaps against each series' calendar and frequency. Never synthesize a missing quote.
+- **RN-14** Preserve the currency, unit and historical context of observations, including applicable methodology changes.
+- **RN-15** Treat distinct intraday bulletins as separate observations. A correction to the same bulletin creates a version under RN-04.
+- **RN-16** Preserve the source bulletin type and full timestamp precision. Multiple intermediate bulletins may occur on the same day.
+- **RN-17** Preserve the source unit and package size. Distinguish liters, cubic meters and 13 kg cylinders.
+- **RN-18** Preserve ANP's published aggregate values, geographic scope, frequency and applicable weighting method.
+- **RN-19** Identify the ANP survey date for each price separately from the API collection time used by `asOf`.
 
 ## MVP acceptance scenarios
 
@@ -106,6 +121,12 @@ Use synthetic fixtures for each source. The numbers below are test values.
 
 8. Simulate each source's scheduled time. Verify that the corresponding import starts automatically and records its outcome.
 9. Simulate a failed import. Verify that a consumer key cannot trigger reprocessing. Have an authorized operator retry the same scope after recovery. Confirm that the retry links to the failed attempt and creates no duplicate observations or revisions.
+10. Import a weekend with a Selic target and no effective rate. Preserve the target and leave the effective series empty for those dates.
+11. Import an opening, three intermediate bulletins and a closing, including two in the same second. Preserve all five. A closing query returns only the closing rates. Replaying an older bulletin leaves the latest quote unchanged.
+12. Reprocess a BCB collection window with one correction. Only the changed observation gains a version. An earlier `asOf` returns the value available before the correction.
+13. Replay overlapping monthly and semester files. Verify one observation per identical record, distinct products for the same retailer and date, and retention after the original five-year window advances.
+14. Check weekly and monthly figures against source fixtures, including a weighted state mean that differs from the simple mean. Verify that a 13 kg cylinder keeps its unit.
+15. Open `/api/docs` anonymously, run a public query and check quota enforcement. Verify that the browser receives only public operations and examples with fictitious credentials.
 
 ## Open decisions
 

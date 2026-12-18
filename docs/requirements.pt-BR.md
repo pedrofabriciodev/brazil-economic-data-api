@@ -2,7 +2,7 @@
 
 **Versão para consulta** · Em caso de divergência, prevalece a [versão oficial em inglês](requirements.md).
 
-Rascunho da F0.1 para revisão. Este documento descreve o comportamento planejado. Use os mesmos identificadores nas duas versões e atualize ambas em conjunto.
+Este documento descreve o comportamento planejado. Manter os identificadores alinhados nas duas versões. Consultar [Fontes de dados](data-sources.pt-BR.md) para decisões de integração e amostras de respostas.
 
 ## Escopo da entrega
 
@@ -28,10 +28,18 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 ### Dados e catálogo
 
 - **RF-11** Disponibilizar a variação percentual mensal do IPCA nacional do IBGE.
-- **RF-12** Disponibilizar uma série da Selic do BCB com definição explícita da taxa e da unidade.
-- **RF-13** Disponibilizar uma série USD/BRL do BCB identificando o tipo de cotação e o horário de referência.
-- **RF-14** Disponibilizar preços de gasolina, etanol e diesel da ANP. Identificar produto, medida de preço, período e unidade.
+- **RF-12** Disponibilizar a meta Selic do Copom (SGS 432) e a Selic efetiva anualizada com base em 252 dias úteis (SGS 1178) como séries diárias distintas em percentual ao ano.
+- **RF-13** Disponibilizar as taxas diárias de compra e venda do fechamento PTAX em reais por dólar, a partir da primeira cotação disponível em ou após 01/07/1994.
+- **RF-34** Disponibilizar os boletins de abertura e intermediários de USD/BRL disponíveis no dia consultado, com ambas as taxas, tipo de boletim e data e hora da fonte.
+- **RF-35** Retornar o boletim USD/BRL coletado com sucesso mais recente pelo horário da cotação, com tipo, data, hora e ambas as taxas. Aplicar o corte `asOf`, quando informado, antes de selecionar o boletim mais recente.
+- **RF-14** Disponibilizar preços de revenda da ANP para gasolina C comum e aditivada, etanol hidratado, diesel B S10 e S500, gás natural veicular (GNV) e gás liquefeito de petróleo em botijão de 13 kg (GLP P13).
 - **RF-15** Permitir filtros por estado e município conforme disponibilidade. Documentar a cobertura geográfica de cada série.
+- **RF-36** Consultar revendedores pesquisados por nome ou CNPJ, incluindo postos e revendas de GLP.
+- **RF-37** Consultar o preço de venda ao consumidor por revenda, produto, unidade e data da pesquisa.
+- **RF-38** Consultar o histórico por revenda. Carregar inicialmente as observações disponíveis dos cinco anos anteriores e preservá-las à medida que novos dados chegarem.
+- **RF-39** Disponibilizar todo o histórico oficial disponível de estatísticas semanais e mensais de revenda por país, região, estado e município, incluindo média, mínimo, máximo e tamanho da amostra quando publicados.
+- **RF-40** Filtrar revendedores por bandeira, produto e localização.
+- **RF-41** Permitir ordenação por data da pesquisa e por preço para o mesmo produto e unidade.
 - **RF-16** Listar séries com definições, frequência, unidades, atribuição da fonte e filtros aceitos.
 
 ### REST e acesso
@@ -40,7 +48,7 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RF-18** Paginar resultados extensos em ordem estável. Aplicar limites de tamanho de página e intervalo consultado.
 - **RF-19** Retornar erros consistentes com status HTTP, código estável e mensagem que oriente o consumidor.
 - **RF-20** Disponibilizar uma verificação de saúde com informações mínimas sobre o estado do serviço.
-- **RF-21** Publicar contrato OpenAPI 3.1 e documentação interativa sobre autenticação, cotas, filtros e erros.
+- **RF-21** Gerar OpenAPI 3.1 em memória a partir dos schemas Zod e metadados das operações. Disponibilizar as operações públicas pelo Swagger UI em `/api/docs` sem rota dedicada ao download da especificação. Documentar autenticação, cotas, filtros e erros. Aplicar os controles de acesso da API às consultas interativas.
 - **RF-22** Permitir consultas públicas sem cadastro. Aceitar uma chave de API opcional de leitura em cabeçalho para ampliar a cota. Ambas as modalidades abrangem catálogo, histórico, `asOf` e combustíveis.
 - **RF-23** Aplicar cota menor por IP para consultas anônimas e maior por consumidor autenticado. Limitar tentativas de autenticação inválidas. Documentar cotas e regras para novas tentativas.
 - **RF-31** Permitir que consumidores solicitem uma chave de API gratuita por meio de cadastro automático.
@@ -91,6 +99,13 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RN-10** Distinguir período de referência, publicação oficial quando disponível e instante da coleta. A cobertura de revisões começa na primeira coleta bem-sucedida, inclusive para cargas de períodos antigos.
 - **RN-11** Aceitar valores negativos quando a definição da série permitir.
 - **RN-12** Distinguir zero de dado ausente.
+- **RN-13** Avaliar lacunas conforme o calendário e a frequência de cada série. Não criar cotações para datas sem valor publicado.
+- **RN-14** Preservar moeda, unidade e contexto histórico das observações, incluindo mudanças de metodologia aplicáveis.
+- **RN-15** Tratar boletins intradiários distintos como observações separadas. Uma correção do mesmo boletim gera uma versão conforme a RN-04.
+- **RN-16** Preservar o tipo de boletim da fonte e a precisão integral do horário. Pode haver vários boletins intermediários no mesmo dia.
+- **RN-17** Preservar unidade e tamanho da embalagem da fonte. Distinguir litros, metros cúbicos e botijões de 13 kg.
+- **RN-18** Preservar os valores agregados publicados pela ANP, a abrangência geográfica, a frequência e a metodologia de ponderação aplicável.
+- **RN-19** Identificar a data da pesquisa da ANP para cada preço separadamente do instante de coleta pela API usado em `asOf`.
 
 ## Cenários de aceite do MVP
 
@@ -106,6 +121,12 @@ Usar amostras fictícias para cada fonte. Os números abaixo são valores de tes
 
 8. Simular o horário agendado de cada fonte. Verificar se a importação correspondente começa automaticamente e registra o resultado.
 9. Simular uma falha de importação. Verificar que uma chave de consumidor não permite iniciar o reprocessamento. Após a recuperação, repetir a importação com o mesmo escopo como operador autorizado. Confirmar o vínculo com a tentativa anterior e a ausência de observações ou revisões duplicadas.
+10. Importar um fim de semana com meta Selic e sem taxa efetiva. Preservar a meta e deixar a série efetiva vazia nessas datas.
+11. Importar uma abertura, três boletins intermediários e um fechamento, incluindo dois no mesmo segundo. Preservar os cinco. A consulta de fechamento retorna apenas as taxas de fechamento. Reprocessar um boletim anterior mantém a última cotação.
+12. Reprocessar uma janela de coleta do BCB com uma correção. Apenas a observação alterada ganha uma versão. Um `asOf` anterior retorna o valor disponível antes da correção.
+13. Reimportar arquivos mensais e semestrais sobrepostos. Verificar uma observação por registro idêntico, produtos distintos na mesma revenda e data e preservação do histórico quando avançar a janela inicial de cinco anos.
+14. Conferir dados semanais e mensais com amostras da fonte, incluindo uma média estadual ponderada diferente da média simples. Verificar a preservação da unidade do botijão de 13 kg.
+15. Abrir `/api/docs` sem cadastro, executar uma consulta pública e verificar a aplicação da cota. Conferir se o navegador recebe apenas operações públicas e exemplos com credenciais fictícias.
 
 ## Decisões pendentes
 
