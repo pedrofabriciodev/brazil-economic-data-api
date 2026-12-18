@@ -1,2 +1,59 @@
-# brazil-economic-data-api
-A REST API for Brazilian economic indicators, providing normalized historical data and analytical insights from official public sources.
+# Brazil Economic Data API
+
+[Português (Brasil)](README.pt-BR.md)
+
+An open-source REST API project for exploring official Brazilian economic data. The planned API will let applications retrieve the latest available values, query historical periods, and trace each result to its source.
+
+**Status: in development.** The local HTTP server and PostgreSQL setup are available. The public API, data endpoints, imports, and Swagger UI are planned for the MVP. There is currently no public base URL or API key registration.
+
+## Planned datasets
+
+| Source | Data planned for the MVP |
+| --- | --- |
+| IBGE | National monthly IPCA inflation rate. |
+| Banco Central do Brasil | Selic target and effective annualized Selic, plus USD/BRL PTAX buy and sell rates, closing quotes, and available intraday bulletins. |
+| ANP | Surveyed retailer prices for regular and additive gasoline, ethanol, S10 and S500 diesel, GNV, and GLP. Official weekly and monthly aggregates will be available at the geographic levels published by ANP. |
+
+See [Data sources](docs/data-sources.md) for series identifiers, coverage, and source details.
+
+## Planned API access
+
+- **Current and historical data.** Use the latest available value by default or select an earlier reference date or period. Where supported, `asOf` selects what the API had recorded by a given cutoff based on successful collection time.
+- **Source and freshness.** Results will identify the source, unit, reference period, and last successful update. Queries will use stored data so existing records remain available during a source outage.
+- **JSON and interactive documentation.** Data and errors will use JSON. The planned Swagger UI at `/api/docs` will let consumers explore and try the published operations.
+- **Free access with optional API keys.** Anonymous and verified consumers will access the same public data. Email-verified, read-only API keys will provide higher request limits.
+
+| Planned access mode | Requests per minute | Requests per day |
+| --- | ---: | ---: |
+| Anonymous, per IP | 30 | 1,000 |
+| With an API key, per consumer | 120 | 10,000 |
+
+The limits are initial defaults and may change. When a limit is reached, the API will return HTTP `429` with a `Retry-After` header. See the [MVP scope](docs/mvp.md) and [access strategy](docs/adr/0007-api-access-strategy.md).
+
+## Run the project locally
+
+With Node.js 24 and npm installed, run these commands from the repository root.
+
+```powershell
+npm ci
+npm run dev
+```
+
+The development server defaults to `http://127.0.0.1:3000`. At this stage, a request to `/` returns HTTP `404` because the data routes are still in development. See the [local development guide](docs/local-development.md) for environment settings, PostgreSQL and the available checks.
+
+## Documentation and contributions
+
+English is the primary documentation language. Portuguese reference versions are available for the project specifications.
+
+| Topic | English | Português |
+| --- | --- | --- |
+| MVP scope | [Read](docs/mvp.md) | [Consultar](docs/mvp.pt-BR.md) |
+| Requirements | [Read](docs/requirements.md) | [Consultar](docs/requirements.pt-BR.md) |
+| Data sources | [Read](docs/data-sources.md) | [Consultar](docs/data-sources.pt-BR.md) |
+| Architecture | [Read](docs/architecture.md) | [Consultar](docs/architecture.pt-BR.md) |
+
+Follow delivery in the [GitHub milestones](https://github.com/pedrofabriciodev/brazil-economic-data-api/milestones) and use [GitHub Issues](https://github.com/pedrofabriciodev/brazil-economic-data-api/issues) for bugs, questions about the project, and proposals.
+
+## License
+
+The project source code is available under the [MIT License](LICENSE). See the [data source documentation](docs/data-sources.md) for information about the underlying datasets.
