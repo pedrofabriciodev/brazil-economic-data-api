@@ -1,8 +1,8 @@
 import { app } from './app.js';
+import { env } from './config/env.js';
 
-const host = '127.0.0.1';
-const port = 3000;
-
-app.listen(port, host, () => {
-  console.log(`Brazil Economic Data API listening at http://${host}:${port}`);
+app.listen(env.PORT, env.HOST, () => {
+  console.log(
+    `Brazil Economic Data API listening at http://${env.HOST}:${env.PORT}`,
+  );
 });
