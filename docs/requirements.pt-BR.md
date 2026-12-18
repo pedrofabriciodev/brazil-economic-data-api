@@ -8,7 +8,7 @@ Este documento descreve o comportamento planejado. Manter os identificadores ali
 
 O MVP abrange IBGE, Banco Central do Brasil (BCB) e ANP. Desenvolver e testar cada integração de forma incremental, começando pelo IPCA. A primeira versão pública exige as três fontes, consultas históricas com revisões, chaves de API e limites de requisições. Incrementos posteriores poderão incluir outros dados e análises.
 
-O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend web está previsto para depois do MVP. Revisar os critérios de aceite abaixo, verificar as capacidades das fontes na F0.2 e consolidar as prioridades na F0.3.
+As duas modalidades de acesso são gratuitas. O [escopo aprovado do MVP](mvp.pt-BR.md) define os critérios de entrega e as prioridades. As respostas de dados e de erros usam JSON. O frontend web para consumidores fica para uma versão posterior.
 
 ## Requisitos funcionais do MVP
 
@@ -49,10 +49,10 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RF-19** Retornar erros consistentes com status HTTP, código estável e mensagem que oriente o consumidor.
 - **RF-20** Disponibilizar uma verificação de saúde com informações mínimas sobre o estado do serviço.
 - **RF-21** Gerar OpenAPI 3.1 em memória a partir dos schemas Zod e metadados das operações. Disponibilizar as operações públicas pelo Swagger UI em `/api/docs` sem rota dedicada ao download da especificação. Documentar autenticação, cotas, filtros e erros. Aplicar os controles de acesso da API às consultas interativas.
-- **RF-22** Permitir consultas públicas sem cadastro. Aceitar uma chave de API opcional de leitura em cabeçalho para ampliar a cota. Ambas as modalidades abrangem catálogo, histórico, `asOf` e combustíveis.
-- **RF-23** Aplicar cota menor por IP para consultas anônimas e maior por consumidor autenticado. Limitar tentativas de autenticação inválidas. Documentar cotas e regras para novas tentativas.
-- **RF-31** Permitir que consumidores solicitem uma chave de API gratuita por meio de cadastro automático.
-- **RF-32** Permitir que consumidores rotacionem e revoguem suas próprias chaves. Documentar a substituição de chaves comprometidas.
+- **RF-22** Permitir consultas anônimas sem cadastro. Aceitar uma chave de API opcional de leitura em cabeçalho. Ambas as modalidades dão acesso aos mesmos dados públicos, inclusive consultas com `asOf` e de combustíveis.
+- **RF-23** Aplicar inicialmente 30 requisições por minuto e 1.000 por dia por IP anônimo, e 120 por minuto e 10.000 por dia por consumidor autenticado. Aplicar ambos os limites. Limitar tentativas de autenticação inválidas e documentar as regras para novas tentativas.
+- **RF-31** Automatizar o cadastro gratuito por e-mail. Enviar um link de verificação, limitar pedidos repetidos e usar a mesma confirmação pública para endereços novos e cadastrados.
+- **RF-32** Exigir comprovação de titularidade do e-mail para rotacionar ou revogar chaves. Documentar como substituir uma chave comprometida.
 
 ### Coleta agendada e recuperação de falhas
 
@@ -73,7 +73,7 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RNF-01** Servir dados persistidos durante falhas das fontes sem consultar serviços externos durante a requisição.
 - **RNF-02** Garantir a unicidade das versões inclusive em importações concorrentes.
 - **RNF-03** Verificar respostas, erros e parâmetros conforme a OpenAPI em testes de integração.
-- **RNF-04** Exigir HTTPS em produção. Gerar chaves imprevisíveis, exibir cada segredo uma única vez e armazenar apenas um verificador seguro. Excluir segredos de URLs, logs, erros e controle de versão. Aplicar validação de entradas e limites de consulta nas duas modalidades. Restringir a gestão de chaves aos titulares verificados.
+- **RNF-04** Exigir HTTPS em produção. Gerar chaves de API e tokens de verificação imprevisíveis. Exibir cada nova chave uma vez e armazenar apenas verificadores seguros para ambos os tipos de segredo. Manter chaves de API fora das URLs. Proteger dados cadastrais e excluir credenciais, links de verificação e endereços pessoais de e-mail de logs, erros e controle de versão. Validar entradas e limitar consultas nas duas modalidades.
 - **RNF-05** Preservar a precisão decimal da fonte na importação, persistência e consulta.
 - **RNF-06** Rastrear cada versão até a fonte e a importação bem-sucedida.
 - **RNF-07** Isolar a interpretação de formatos de cada fonte da lógica de consulta.
@@ -84,6 +84,7 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RNF-12** Medir latência sob carga documentada. Definir metas após estabelecer volume, concorrência e infraestrutura.
 - **RNF-13** Preservar a compatibilidade dentro de cada versão pública da API.
 - **RNF-14** Verificar que a inclusão de uma fonte preserva contratos e testes das séries existentes.
+- **RNF-15** Permitir configurar os quatro valores das cotas sem alterar o código-fonte. Avaliar os valores iniciais com testes de carga e dados de uso antes de ajustá-los.
 
 ## Regras de negócio
 
@@ -106,6 +107,8 @@ O MVP oferece acesso gratuito nas modalidades anônima e autenticada. O frontend
 - **RN-17** Preservar unidade e tamanho da embalagem da fonte. Distinguir litros, metros cúbicos e botijões de 13 kg.
 - **RN-18** Preservar os valores agregados publicados pela ANP, a abrangência geográfica, a frequência e a metodologia de ponderação aplicável.
 - **RN-19** Identificar a data da pesquisa da ANP para cada preço separadamente do instante de coleta pela API usado em `asOf`.
+- **RN-20** Emitir uma chave de API somente após verificar o endereço de e-mail do consumidor.
+- **RN-21** Cada token de verificação expira e só pode autorizar sua ação uma vez, inclusive em requisições simultâneas.
 
 ## Cenários de aceite do MVP
 
@@ -127,11 +130,14 @@ Usar amostras fictícias para cada fonte. Os números abaixo são valores de tes
 13. Reimportar arquivos mensais e semestrais sobrepostos. Verificar uma observação por registro idêntico, produtos distintos na mesma revenda e data e preservação do histórico quando avançar a janela inicial de cinco anos.
 14. Conferir dados semanais e mensais com amostras da fonte, incluindo uma média estadual ponderada diferente da média simples. Verificar a preservação da unidade do botijão de 13 kg.
 15. Abrir `/api/docs` sem cadastro, executar uma consulta pública e verificar a aplicação da cota. Conferir se o navegador recebe apenas operações públicas e exemplos com credenciais fictícias.
+16. Solicitar acesso com um endereço novo e outro cadastrado. Verificar respostas equivalentes e limitação de pedidos. Confirmar que nenhuma chave é emitida antes da verificação, após expiração ou por reutilização do link. Usar um link válido em paralelo e verificar um único sucesso.
+17. Para cada limite do RF-23, aceitar a última requisição permitida e rejeitar a seguinte com HTTP 429 enquanto a outra cota ainda permite acesso. Verificar a recuperação após a renovação aplicável e repetir com valores configurados diferentes.
+18. Conferir se as respostas de dados e os erros da API usam JSON e seguem o contrato gerado. Testar rotação e revogação com e sem comprovação válida de titularidade do e-mail.
 
 ## Decisões pendentes
 
-- F0.2 — Verificar identificadores, definições, formatos, granularidade, revisões, calendários, atribuição e condições de reutilização de cada fonte oficial.
-- F0.3 — Confirmar a verificação de titularidade no cadastro e na gestão de chaves, valores e janelas das cotas, limites de consulta, fuso do corte e erros de cobertura.
+- Verificar as pendências de cada fonte em [Fontes de dados](data-sources.pt-BR.md), incluindo atribuição e condições de reutilização.
+- Definir serviço de envio de e-mails, validade dos tokens, limites de pedidos de verificação, janelas e renovação das cotas, limites de consulta, fuso do corte e erros de cobertura.
 
 ## Referências de segurança
 

@@ -8,7 +8,7 @@ This document describes planned behavior. Keep identifiers aligned across both e
 
 The MVP covers IBGE, Banco Central do Brasil (BCB) and ANP. Build and test each integration incrementally, starting with IPCA. The first public release requires all three sources, historical queries with revisions, API keys and rate limits. Later increments can add datasets and analytics.
 
-The MVP offers free anonymous and authenticated access. The web frontend is planned for after the MVP. Review the acceptance criteria below, verify source capabilities in F0.2 and finalize priorities in F0.3.
+Both access modes are free. The [approved MVP scope](mvp.md) defines release criteria and priorities. Data and error responses use JSON. The consumer web frontend is planned for a later release.
 
 ## MVP functional requirements
 
@@ -49,10 +49,10 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RF-19** Return consistent errors with HTTP status, stable error code and actionable message.
 - **RF-20** Provide a health check with minimal service status information.
 - **RF-21** Generate OpenAPI 3.1 in memory from Zod schemas and operation metadata. Serve public operations through Swagger UI at `/api/docs` without a dedicated specification download route. Document authentication, quotas, filters and errors. Apply normal access controls to interactive requests.
-- **RF-22** Allow public queries without registration. Accept an optional read-only API key in a request header for higher quotas. Both modes cover the catalog, history, `asOf` and fuel queries.
-- **RF-23** Apply a lower quota per IP to anonymous requests and a higher quota per authenticated consumer. Throttle invalid authentication attempts. Document quotas and retry rules.
-- **RF-31** Allow consumers to request a free API key through automated registration.
-- **RF-32** Allow consumers to rotate and revoke their own keys. Document how to replace compromised keys.
+- **RF-22** Allow anonymous queries without registration. Accept an optional read-only API key in a request header. Both modes expose the same public data, including `asOf` and fuel queries.
+- **RF-23** Initially allow 30 requests per minute and 1,000 per day per anonymous IP, and 120 per minute and 10,000 per day per authenticated consumer. Enforce both limits. Throttle invalid authentication attempts and document retry rules.
+- **RF-31** Automate free enrollment by email. Send a verification link, limit repeat requests and use the same public acknowledgment for new and registered addresses.
+- **RF-32** Require proof of email ownership to rotate or revoke keys. Document how to replace a compromised key.
 
 ### Scheduled collection and recovery
 
@@ -73,7 +73,7 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RNF-01** Serve stored data during source outages without calling upstream services on the query path.
 - **RNF-02** Enforce version uniqueness even during concurrent imports.
 - **RNF-03** Verify response bodies, errors and parameters against OpenAPI in integration tests.
-- **RNF-04** Require HTTPS in production. Generate unpredictable keys, show each secret once and store only a secure verifier. Keep secrets out of URLs, logs, errors and version control. Apply input validation and query limits to both access modes. Restrict key management to verified owners.
+- **RNF-04** Require HTTPS in production. Generate unpredictable API keys and verification tokens. Display each new key once and store only secure verifiers for both kinds of secret. Keep API keys out of URLs. Protect enrollment data and exclude credentials, verification links and personal email addresses from logs, errors and version control. Validate input and bound queries in both access modes.
 - **RNF-05** Preserve source decimal precision through import, storage and retrieval.
 - **RNF-06** Trace each version to its source and successful import.
 - **RNF-07** Isolate source-specific parsing from query logic.
@@ -84,6 +84,7 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RNF-12** Measure query latency under a documented workload. Set targets after defining data volume, concurrency and infrastructure.
 - **RNF-13** Preserve compatibility within a public API version.
 - **RNF-14** Verify that adding a source preserves existing series contracts and tests.
+- **RNF-15** Make all four quota values configurable without source code changes. Review the defaults against load tests and usage before adjusting them.
 
 ## Business rules
 
@@ -106,6 +107,8 @@ The MVP offers free anonymous and authenticated access. The web frontend is plan
 - **RN-17** Preserve the source unit and package size. Distinguish liters, cubic meters and 13 kg cylinders.
 - **RN-18** Preserve ANP's published aggregate values, geographic scope, frequency and applicable weighting method.
 - **RN-19** Identify the ANP survey date for each price separately from the API collection time used by `asOf`.
+- **RN-20** Issue an API key only after successful verification of the consumer's email address.
+- **RN-21** Each verification token expires and can authorize its intended action only once, including under concurrent requests.
 
 ## MVP acceptance scenarios
 
@@ -127,11 +130,14 @@ Use synthetic fixtures for each source. The numbers below are test values.
 13. Replay overlapping monthly and semester files. Verify one observation per identical record, distinct products for the same retailer and date, and retention after the original five-year window advances.
 14. Check weekly and monthly figures against source fixtures, including a weighted state mean that differs from the simple mean. Verify that a 13 kg cylinder keeps its unit.
 15. Open `/api/docs` anonymously, run a public query and check quota enforcement. Verify that the browser receives only public operations and examples with fictitious credentials.
+16. Request access with a new and a registered address. Check equivalent acknowledgments and request throttling. Verify that pending, expired or reused links cannot issue a key. Redeem one valid link concurrently and expect exactly one successful redemption.
+17. For each RF-23 limit, allow the last eligible request and reject the next with HTTP 429 while the other limit still allows access. Check recovery after the applicable reset and repeat with different configured values.
+18. Verify that successful data responses and API errors use JSON and match the generated contract. Test key rotation and revocation with and without valid proof of email ownership.
 
 ## Open decisions
 
-- F0.2 — Verify series identifiers, definitions, formats, granularity, revisions, schedules, attribution and reuse terms with each official source.
-- F0.3 — Confirm owner verification during registration and key management, quota values and windows, query limits, cutoff timezone and coverage errors.
+- Check remaining source-specific issues in [Data sources](data-sources.md), including attribution and reuse terms.
+- Define the email delivery service, token lifetime, verification request limits, quota windows and reset rules, query limits, cutoff timezone and coverage errors.
 
 ## Security references
 
