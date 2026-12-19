@@ -19,7 +19,8 @@
     "format:check": "prettier --check \"src/**/*.ts\" eslint.config.js",
     "db:check": "node --env-file-if-exists=.env --import tsx src/shared/database/smoke.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "import:ipca": "node --env-file-if-exists=.env --import tsx src/scripts/import-ipca.ts"
   },
   "keywords": [
     "brazil",

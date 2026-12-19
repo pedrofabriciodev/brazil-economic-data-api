@@ -4,7 +4,7 @@
 
 Projeto de API REST de código aberto para consultar dados econômicos oficiais do Brasil. A API permitirá consultar os valores mais recentes, explorar séries históricas e identificar a fonte de cada resultado.
 
-**Status: em desenvolvimento.** O servidor HTTP local e a configuração do PostgreSQL já estão disponíveis. A API pública, as rotas de dados, as importações e o Swagger UI estão previstos para o MVP. Ainda não há URL pública nem cadastro de chaves.
+**Status: em desenvolvimento.** O servidor local oferece um health check. Para importar o IPCA mensal nacional do IBGE no PostgreSQL, aplique as migrations e execute `npm run import:ipca`. A primeira execução carrega o histórico disponível. As seguintes verificam meses novos ou modificados. Para reconsultar todos os meses, use `npm run import:ipca -- --reconcile`. As rotas públicas de dados, o agendamento, as chaves de acesso e o Swagger UI estão previstos para o MVP. [Guia de execução](docs/local-development.md#monthly-ipca-import)
 
 ## Dados previstos para o MVP
 
