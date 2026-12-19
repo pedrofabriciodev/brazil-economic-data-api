@@ -4,7 +4,7 @@
 
 An open-source REST API project for exploring official Brazilian economic data. The planned API will let applications retrieve the latest available values, query historical periods, and trace each result to its source.
 
-**Status: in development.** The local HTTP server and PostgreSQL setup are available. The public API, data endpoints, imports, and Swagger UI are planned for the MVP. There is currently no public base URL or API key registration.
+**Status: in development.** The local server provides a health check. You can [import national monthly IPCA into PostgreSQL](docs/local-development.md#monthly-ipca-import) from IBGE with `npm run import:ipca`. Public data endpoints, scheduled imports, API key registration and Swagger UI are planned for the MVP.
 
 ## Planned datasets
 
