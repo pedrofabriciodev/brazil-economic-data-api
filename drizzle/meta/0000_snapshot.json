@@ -1,0 +1,553 @@
+{
+  "id": "160db552-45b6-43af-92a8-8c1a036cba61",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.data_sources": {
+      "name": "data_sources",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "institution": {
+          "name": "institution",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_name": {
+          "name": "resource_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reference_url": {
+          "name": "reference_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "retrieval_url": {
+          "name": "retrieval_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "attribution": {
+          "name": "attribution",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.import_checkpoints": {
+      "name": "import_checkpoints",
+      "schema": "",
+      "columns": {
+        "source_code": {
+          "name": "source_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_key": {
+          "name": "resource_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_successful_run_id": {
+          "name": "last_successful_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cursor": {
+          "name": "cursor",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "import_checkpoints_run_fk": {
+          "name": "import_checkpoints_run_fk",
+          "tableFrom": "import_checkpoints",
+          "tableTo": "import_runs",
+          "columnsFrom": [
+            "source_code",
+            "resource_key",
+            "last_successful_run_id"
+          ],
+          "columnsTo": [
+            "source_code",
+            "resource_key",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "import_checkpoints_source_code_resource_key_pk": {
+          "name": "import_checkpoints_source_code_resource_key_pk",
+          "columns": [
+            "source_code",
+            "resource_key"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.import_runs": {
+      "name": "import_runs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "source_code": {
+          "name": "source_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource_key": {
+          "name": "resource_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scope": {
+          "name": "scope",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "import_run_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'PENDING'"
+        },
+        "retry_of_run_id": {
+          "name": "retry_of_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "records_read": {
+          "name": "records_read",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "records_published": {
+          "name": "records_published",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "records_rejected": {
+          "name": "records_rejected",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "failure_code": {
+          "name": "failure_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failure_message": {
+          "name": "failure_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "import_runs_source_code_data_sources_code_fk": {
+          "name": "import_runs_source_code_data_sources_code_fk",
+          "tableFrom": "import_runs",
+          "tableTo": "data_sources",
+          "columnsFrom": [
+            "source_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "import_runs_retry_fk": {
+          "name": "import_runs_retry_fk",
+          "tableFrom": "import_runs",
+          "tableTo": "import_runs",
+          "columnsFrom": [
+            "source_code",
+            "resource_key",
+            "retry_of_run_id"
+          ],
+          "columnsTo": [
+            "source_code",
+            "resource_key",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "import_runs_resource_identity": {
+          "name": "import_runs_resource_identity",
+          "nullsNotDistinct": false,
+          "columns": [
+            "source_code",
+            "resource_key",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "import_runs_no_self_retry": {
+          "name": "import_runs_no_self_retry",
+          "value": "\"import_runs\".\"retry_of_run_id\" <> \"import_runs\".\"id\""
+        },
+        "import_runs_counts": {
+          "name": "import_runs_counts",
+          "value": "\"import_runs\".\"records_read\" >= 0 AND \"import_runs\".\"records_published\" >= 0 AND \"import_runs\".\"records_rejected\" >= 0"
+        },
+        "import_runs_times": {
+          "name": "import_runs_times",
+          "value": "\n      (\"import_runs\".\"started_at\" IS NULL OR \"import_runs\".\"started_at\" >= \"import_runs\".\"created_at\") AND\n      (\"import_runs\".\"finished_at\" IS NULL OR \"import_runs\".\"finished_at\" >= COALESCE(\"import_runs\".\"started_at\", \"import_runs\".\"created_at\"))\n    "
+        },
+        "import_runs_status_times": {
+          "name": "import_runs_status_times",
+          "value": "\n      (\"import_runs\".\"started_at\" IS NOT NULL) = (\"import_runs\".\"status\" IN ('RUNNING', 'COMPLETED', 'FAILED')) AND\n      (\"import_runs\".\"finished_at\" IS NOT NULL) = (\"import_runs\".\"status\" IN ('SKIPPED', 'COMPLETED', 'FAILED'))\n    "
+        },
+        "import_runs_failure_details": {
+          "name": "import_runs_failure_details",
+          "value": "\"import_runs\".\"status\" <> 'FAILED' OR (\"import_runs\".\"failure_code\" IS NOT NULL AND \"import_runs\".\"failure_message\" IS NOT NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.indicator_series": {
+      "name": "indicator_series",
+      "schema": "",
+      "columns": {
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "source_code": {
+          "name": "source_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "definition": {
+          "name": "definition",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "frequency": {
+          "name": "frequency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "unit": {
+          "name": "unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geographic_scope": {
+          "name": "geographic_scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_metadata": {
+          "name": "source_metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "indicator_series_source_code_data_sources_code_fk": {
+          "name": "indicator_series_source_code_data_sources_code_fk",
+          "tableFrom": "indicator_series",
+          "tableTo": "data_sources",
+          "columnsFrom": [
+            "source_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.observation_revisions": {
+      "name": "observation_revisions",
+      "schema": "",
+      "columns": {
+        "observation_id": {
+          "name": "observation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision_number": {
+          "name": "revision_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "import_run_id": {
+          "name": "import_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "collected_at": {
+          "name": "collected_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_published_at": {
+          "name": "source_published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_modified_on": {
+          "name": "source_modified_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "observation_revisions_observation_id_observations_id_fk": {
+          "name": "observation_revisions_observation_id_observations_id_fk",
+          "tableFrom": "observation_revisions",
+          "tableTo": "observations",
+          "columnsFrom": [
+            "observation_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "observation_revisions_import_run_id_import_runs_id_fk": {
+          "name": "observation_revisions_import_run_id_import_runs_id_fk",
+          "tableFrom": "observation_revisions",
+          "tableTo": "import_runs",
+          "columnsFrom": [
+            "import_run_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "observation_revisions_observation_id_revision_number_pk": {
+          "name": "observation_revisions_observation_id_revision_number_pk",
+          "columns": [
+            "observation_id",
+            "revision_number"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "observation_revisions_positive_number": {
+          "name": "observation_revisions_positive_number",
+          "value": "\"observation_revisions\".\"revision_number\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.observations": {
+      "name": "observations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "series_code": {
+          "name": "series_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_start": {
+          "name": "period_start",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "period_end": {
+          "name": "period_end",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dimensions": {
+          "name": "dimensions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "observations_series_code_indicator_series_code_fk": {
+          "name": "observations_series_code_indicator_series_code_fk",
+          "tableFrom": "observations",
+          "tableTo": "indicator_series",
+          "columnsFrom": [
+            "series_code"
+          ],
+          "columnsTo": [
+            "code"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "observations_identity_unique": {
+          "name": "observations_identity_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "series_code",
+            "period_start",
+            "period_end",
+            "dimensions"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "observations_period_order": {
+          "name": "observations_period_order",
+          "value": "\"observations\".\"period_end\" >= \"observations\".\"period_start\""
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.import_run_status": {
+      "name": "import_run_status",
+      "schema": "public",
+      "values": [
+        "PENDING",
+        "RUNNING",
+        "COMPLETED",
+        "FAILED",
+        "SKIPPED"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

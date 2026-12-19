@@ -13,6 +13,7 @@ import {
   timestamp,
   unique,
   uuid,
+  index,
 } from 'drizzle-orm/pg-core';
 
 export const dataSources = pgTable('data_sources', {
@@ -181,6 +182,11 @@ export const observationRevisions = pgTable(
     check(
       'observation_revisions_positive_number',
       sql`${table.revisionNumber} > 0`,
+    ),
+    index('observation_revisions_as_of_idx').on(
+      table.observationId,
+      table.collectedAt.desc(),
+      table.revisionNumber.desc(),
     ),
   ],
 );
