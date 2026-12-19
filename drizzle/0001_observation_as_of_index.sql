@@ -1,0 +1,1 @@
+CREATE INDEX "observation_revisions_as_of_idx" ON "observation_revisions" USING btree ("observation_id","collected_at" DESC NULLS LAST,"revision_number" DESC NULLS LAST);
