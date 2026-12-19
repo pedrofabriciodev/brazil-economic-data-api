@@ -2,9 +2,11 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   date,
+  foreignKey,
   integer,
   jsonb,
   numeric,
+  pgEnum,
   pgTable,
   primaryKey,
   text,
@@ -21,6 +23,95 @@ export const dataSources = pgTable('data_sources', {
   retrievalUrl: text('retrieval_url').notNull(),
   attribution: text('attribution').notNull(),
 });
+
+export const importRunStatus = pgEnum('import_run_status', [
+  'PENDING',
+  'RUNNING',
+  'COMPLETED',
+  'FAILED',
+  'SKIPPED',
+]);
+
+export const importRuns = pgTable(
+  'import_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceCode: text('source_code')
+      .notNull()
+      .references(() => dataSources.code),
+    resourceKey: text('resource_key').notNull(),
+    scope: jsonb('scope').notNull(),
+    status: importRunStatus('status').notNull().default('PENDING'),
+    retryOfRunId: uuid('retry_of_run_id'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+    recordsRead: integer('records_read').default(0).notNull(),
+    recordsPublished: integer('records_published').default(0).notNull(),
+    recordsRejected: integer('records_rejected').default(0).notNull(),
+    failureCode: text('failure_code'),
+    failureMessage: text('failure_message'),
+  },
+  (t) => [
+    unique('import_runs_resource_identity').on(
+      t.sourceCode,
+      t.resourceKey,
+      t.id,
+    ),
+    foreignKey({
+      name: 'import_runs_retry_fk',
+      columns: [t.sourceCode, t.resourceKey, t.retryOfRunId],
+      foreignColumns: [t.sourceCode, t.resourceKey, t.id],
+    }),
+    check('import_runs_no_self_retry', sql`${t.retryOfRunId} <> ${t.id}`),
+    check(
+      'import_runs_counts',
+      sql`${t.recordsRead} >= 0 AND ${t.recordsPublished} >= 0 AND ${t.recordsRejected} >= 0`,
+    ),
+    check(
+      'import_runs_times',
+      sql`
+      (${t.startedAt} IS NULL OR ${t.startedAt} >= ${t.createdAt}) AND
+      (${t.finishedAt} IS NULL OR ${t.finishedAt} >= COALESCE(${t.startedAt}, ${t.createdAt}))
+    `,
+    ),
+    check(
+      'import_runs_status_times',
+      sql`
+      (${t.startedAt} IS NOT NULL) = (${t.status} IN ('RUNNING', 'COMPLETED', 'FAILED')) AND
+      (${t.finishedAt} IS NOT NULL) = (${t.status} IN ('SKIPPED', 'COMPLETED', 'FAILED'))
+    `,
+    ),
+    check(
+      'import_runs_failure_details',
+      sql`${t.status} <> 'FAILED' OR (${t.failureCode} IS NOT NULL AND ${t.failureMessage} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export const importCheckpoints = pgTable(
+  'import_checkpoints',
+  {
+    sourceCode: text('source_code').notNull(),
+    resourceKey: text('resource_key').notNull(),
+    lastSuccessfulRunId: uuid('last_successful_run_id').notNull(),
+    cursor: jsonb('cursor').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sourceCode, t.resourceKey] }),
+    foreignKey({
+      name: 'import_checkpoints_run_fk',
+      columns: [t.sourceCode, t.resourceKey, t.lastSuccessfulRunId],
+      foreignColumns: [
+        importRuns.sourceCode,
+        importRuns.resourceKey,
+        importRuns.id,
+      ],
+    }),
+  ],
+);
 
 export const indicatorSeries = pgTable('indicator_series', {
   code: text('code').primaryKey(),
@@ -69,6 +160,9 @@ export const observationRevisions = pgTable(
       .notNull()
       .references(() => observations.id),
     revisionNumber: integer('revision_number').notNull(),
+    importRunId: uuid('import_run_id')
+      .notNull()
+      .references(() => importRuns.id),
     value: numeric('value').notNull(),
     collectedAt: timestamp('collected_at', {
       withTimezone: true,
