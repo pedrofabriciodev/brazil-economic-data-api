@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
 import { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
 import { createDatabase } from './shared/database/client.js';
 import { createSelicReader } from './modules/indicators/infrastructure/repositories/read-selic.js';
@@ -10,6 +11,7 @@ const database = process.env.DATABASE_URL
 const app = createApp(
   database && createSelicReader(database.db),
   database && createPtaxReader(database.db),
+  database && createCatalogReader(database.db),
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(

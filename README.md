@@ -8,6 +8,8 @@ An open-source REST API project for exploring official Brazilian economic data. 
 
 ### Try the Selic API locally
 
+`GET /api/v1/indicators` lists registered indicator series with definitions, units, frequency, source attribution and supported observation filters. A migrated database with no registered series returns `{"data":[]}`.
+
 After importing the data with `npm run import:selic`, start the server with `npm run dev`. Use the port printed at startup.
 
 ```powershell
