@@ -20,3 +20,7 @@ export type SelicReader = (
   lastSuccessfulUpdate: string | null;
   revisionCoverageStart: string | null;
 }>;
+export type IndicatorReader = (
+  series: SelicSeries | 'ipca-monthly',
+  query: SelicFilters,
+) => ReturnType<SelicReader>;

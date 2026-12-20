@@ -28,10 +28,13 @@ export function createCatalogReader(db: Pick<Database, 'select'>) {
       .orderBy(asc(series.code));
     return rows.map((row) => ({
       ...row,
-      supportedFilters:
-        row.code === 'selic-target' || row.code === 'selic-effective'
-          ? ['from', 'to', 'asOf', 'after', 'limit']
-          : [],
+      supportedFilters: [
+        'selic-target',
+        'selic-effective',
+        'ipca-monthly',
+      ].includes(row.code)
+        ? ['from', 'to', 'asOf', 'after', 'limit']
+        : [],
     }));
   };
 }

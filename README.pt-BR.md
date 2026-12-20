@@ -6,6 +6,10 @@ Projeto de API REST de código aberto para consultar dados econômicos oficiais 
 
 **Status: em desenvolvimento.** O servidor local oferece health check e consultas à Selic. Após aplicar as migrations, use `npm run import:ipca` para carregar o IPCA do IBGE e `npm run import:selic` para carregar as duas séries do Banco Central. O agendamento, as chaves de acesso, o Swagger UI e a publicação da API estão previstos para o MVP.
 
+### Consultar o IPCA mensal localmente
+
+Importe o IPCA com `npm run import:ipca` e consulte `/api/v1/indicators/ipca-monthly/observations` para obter o mês mais recente no banco. Use `?from=2024-01-01&to=2024-03-01` para consultar janeiro a março. O intervalo inclui o primeiro dia de cada mês de referência. Adicione `asOf=2025-01-01` para selecionar revisões coletadas até o fim desse dia em UTC. A resposta inclui `lastSuccessfulUpdate` e `revisionCoverageStart`, inclusive quando a lista está vazia.
+
 ### Consultar a Selic localmente
 
 `GET /api/v1/indicators` lista as séries cadastradas com definição, unidade, frequência, atribuição da fonte e filtros aceitos na consulta de observações. Um banco com as migrations aplicadas e sem séries cadastradas retorna `{"data":[]}`.

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { selicSeries } from '../application/selic-series.js';
 import type { SelicReader } from '../application/read-selic.js';
+import type { IndicatorReader } from '../application/read-selic.js';
 
 const filters = z
   .strictObject({
@@ -25,11 +26,15 @@ const filters = z
     );
   });
 
-export function selicRoutes(read?: SelicReader) {
+export function selicRoutes(read?: SelicReader, readIpca?: IndicatorReader) {
   const router = Router();
   router.get('/:series/observations', async (req, res) => {
     const series = req.params.series;
-    if (series !== 'selic-target' && series !== 'selic-effective') {
+    if (
+      series !== 'selic-target' &&
+      series !== 'selic-effective' &&
+      series !== 'ipca-monthly'
+    ) {
       res.status(404).json({
         error: {
           code: 'UNKNOWN_SERIES',
@@ -50,6 +55,18 @@ export function selicRoutes(read?: SelicReader) {
       return;
     }
     try {
+      if (series === 'ipca-monthly') {
+        if (!readIpca) throw new Error('Database not configured.');
+        res.json({
+          series,
+          unit: '%',
+          source: 'IBGE (SIDRA)',
+          sourceTable: 1737,
+          sourceVariable: 63,
+          ...(await readIpca(series, parsed.data)),
+        });
+        return;
+      }
       if (!read) throw new Error('Database not configured.');
       const result = await read(series, parsed.data);
       res.json({

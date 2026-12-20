@@ -1,4 +1,7 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
+import request from 'supertest';
+import { createApp } from '../../src/app.js';
+import { createSelicReader } from '../../src/modules/indicators/infrastructure/repositories/read-selic.js';
 import { expect, it } from 'vitest';
 import { createDatabase } from '../../src/shared/database/client.js';
 import {
@@ -105,6 +108,16 @@ it.skipIf(!testUrl)(
             );
         expect(await history()).toEqual([]);
         const initial = await run();
+        const api = request(
+          createApp(undefined, undefined, undefined, createSelicReader(tx)),
+        );
+        const path = '/api/v1/indicators/ipca-monthly/observations';
+        const first = await api.get(path).expect(200);
+        const coverage = first.body.revisionCoverageStart;
+        expect(first.body.data[0]).toMatchObject({
+          date: '9901-01-01',
+          value: '0.42',
+        });
         expect(initial).toMatchObject({ read: 2, published: 1, markers: 1 });
         expect(await run()).toMatchObject({ read: 0, published: 0 });
         januaryValue = '0.420';
@@ -134,6 +147,25 @@ it.skipIf(!testUrl)(
           { start: '9901-02-01', value: '0.00', revision: 1 },
         ];
         expect(await history()).toEqual(expected);
+        const range = { from: '9901-01-01', to: '9901-02-01' };
+        const current = await api.get(path).query(range).expect(200);
+        expect(
+          current.body.data.map((row: { value: string }) => row.value),
+        ).toEqual(['0.42', '0.00']);
+        expect(current.body.lastSuccessfulUpdate).toBeTruthy();
+        const historical = await api
+          .get(path)
+          .query({ ...range, asOf: coverage })
+          .expect(200);
+        expect(historical.body.data).toHaveLength(1);
+        const empty = await api
+          .get(path)
+          .query({ ...range, asOf: '1900-01-01' })
+          .expect(200);
+        expect(empty.body).toMatchObject({
+          data: [],
+          revisionCoverageStart: coverage,
+        });
         const checkpoint = await readIpcaCheckpoint(tx);
         modified = '04/03/2024';
         januaryValue = '1.01';

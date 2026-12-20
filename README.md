@@ -6,6 +6,10 @@ An open-source REST API project for exploring official Brazilian economic data. 
 
 **Status: in development.** The local server provides a health check and read-only Selic queries. You can [import national monthly IPCA](docs/local-development.md#monthly-ipca-import) and [both BCB Selic series](docs/local-development.md#selic-import-and-http-queries) into PostgreSQL. Scheduled imports, API key registration, Swagger UI and a public deployment are planned for the MVP.
 
+### Query monthly IPCA locally
+
+Import IPCA with `npm run import:ipca`, then query `/api/v1/indicators/ipca-monthly/observations` for the latest stored month. Use `?from=2024-01-01&to=2024-03-01` for January through March. Dates match the first day of each reference month, inclusive. Add `asOf=2025-01-01` to select only revisions collected through that UTC day. The response reports `lastSuccessfulUpdate` and `revisionCoverageStart`, including for empty results.
+
 ### Try the Selic API locally
 
 `GET /api/v1/indicators` lists registered indicator series with definitions, units, frequency, source attribution and supported observation filters. A migrated database with no registered series returns `{"data":[]}`.
