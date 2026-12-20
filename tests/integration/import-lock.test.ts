@@ -54,6 +54,7 @@ it.skipIf(!url)(
       ).toMatchObject({ status: 'UP_TO_DATE' });
       const lines: string[] = [];
       const log = createLogger({ write: (message) => lines.push(message) });
+      log.level = 'info';
       await expect(
         runImportJob(
           database,

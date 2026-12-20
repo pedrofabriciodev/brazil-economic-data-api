@@ -1,8 +1,21 @@
 import { expect, it, vi } from 'vitest';
+import { decimalExamples } from '../../../../../tests/fixtures/provider-formats.js';
 import { fetchSelicObservations } from './bcb-selic-client.js';
 
 const start = '2024-02-03',
   end = '2024-02-04';
+
+it.each(decimalExamples)('preserves the SGS decimal %s', async (valor) => {
+  const rows = await fetchSelicObservations(
+    'selic-target',
+    '2024-02-29',
+    '2024-02-29',
+    async () => Response.json([{ data: '29/02/2024', valor }]),
+  );
+  expect(rows).toEqual([
+    { seriesCode: 'selic-target', date: '2024-02-29', value: valor },
+  ]);
+});
 const missing = () =>
   Response.json(
     {

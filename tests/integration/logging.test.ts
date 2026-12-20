@@ -7,6 +7,7 @@ import { createLogger } from '../../src/shared/logging/logger.js';
 it('correlates access events without logging request credentials or response secrets', async () => {
   const lines: string[] = [];
   const logger = createLogger({ write: (message) => lines.push(message) });
+  logger.level = 'info';
   const email = 'private@example.org';
   const token = 'a'.repeat(43);
   const key = 'beda_' + 'b'.repeat(43);

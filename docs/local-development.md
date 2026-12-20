@@ -92,7 +92,9 @@ Run the same command again to check for new months or changed source modificatio
 
 ### PostgreSQL integration test
 
-Start and migrate the isolated test database. In a PowerShell session set `TEST_DATABASE_URL` to the test database connection string and run `npm test`. The IPCA and Selic integration tests use controlled provider responses and roll back their changes.
+Run `npm run test:unit` for the colocated Vitest specifications. They use fixtures and controlled responses and run without PostgreSQL or network access.
+
+For the complete suite, start and migrate the isolated test database. In a PowerShell session set `TEST_DATABASE_URL` to the test database connection string and run `npm test`. The IPCA and Selic integration tests use controlled provider responses and roll back their changes.
 
 ## Selic import and HTTP queries
 
