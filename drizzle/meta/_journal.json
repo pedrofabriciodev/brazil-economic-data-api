@@ -15,6 +15,13 @@
       "when": 1797647637104,
       "tag": "0001_observation_as_of_index",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797726811428,
+      "tag": "0002_ptax_quote_revisions",
+      "breakpoints": true
     }
   ]
 }

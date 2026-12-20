@@ -3,7 +3,12 @@ import { z } from 'zod';
 import { selicRoutes } from './modules/indicators/presentation/selic-route.js';
 import type { SelicReader } from './modules/indicators/application/read-selic.js';
 
-export function createApp(readSelic?: SelicReader) {
+import { ptaxFilters } from './modules/exchange-rates/application/read-ptax.js';
+import type { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
+export function createApp(
+  readSelic?: SelicReader,
+  readPtax?: ReturnType<typeof createPtaxReader>,
+) {
   const app = express();
 
   app.use(express.json());
@@ -16,6 +21,36 @@ export function createApp(readSelic?: SelicReader) {
     response.status(200).json(healthResponseSchema.parse({ status: 'ok' }));
   });
   app.use('/api/v1/indicators', selicRoutes(readSelic));
+  app.get('/api/v1/exchange-rates/usd-brl', async (req, res) => {
+    const parsed = ptaxFilters.safeParse(req.query);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: {
+          code: 'INVALID_QUERY',
+          message:
+            'Use date or an inclusive closing range with from and to. See the PTAX query guide.',
+        },
+      });
+      return;
+    }
+    try {
+      if (!readPtax) throw new Error('Database not configured.');
+      res.json({
+        pair: 'USD/BRL',
+        unit: 'BRL per USD',
+        source: 'Banco Central do Brasil (PTAX)',
+        license: 'https://opendatacommons.org/licenses/odbl/1-0/',
+        ...(await readPtax(parsed.data)),
+      });
+    } catch {
+      res.status(503).json({
+        error: {
+          code: 'DATABASE_UNAVAILABLE',
+          message: 'Stored quotations are currently unavailable.',
+        },
+      });
+    }
+  });
   return app;
 }
 

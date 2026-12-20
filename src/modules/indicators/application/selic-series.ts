@@ -14,20 +14,11 @@ export const selicSeries = {
 } as const;
 export type SelicSeries = keyof typeof selicSeries;
 
-export function currentSelicDate() {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
-
-export function offsetDay(date: string, days: number) {
-  const day = new Date(date);
-  day.setUTCDate(day.getUTCDate() + days);
-  return day.toISOString().slice(0, 10);
-}
+import { offsetDay } from '../../../shared/dates/calendar.js';
+export {
+  currentBrazilDate as currentSelicDate,
+  offsetDay,
+} from '../../../shared/dates/calendar.js';
 
 export function* selicWindows(start: string, end: string) {
   for (let from = start; from <= end;) {
