@@ -26,7 +26,10 @@ describe('checkIpcaMetadata', () => {
         variaveis: [{ id: 63, unidade: '%' }],
       });
 
-    await expect(checkIpcaMetadata(fetchWrongTable)).rejects.toThrow(ZodError);
+    await expect(checkIpcaMetadata(fetchWrongTable)).rejects.toMatchObject({
+      message: 'Invalid IPCA metadata payload.',
+      cause: expect.any(ZodError),
+    });
   });
 });
 
