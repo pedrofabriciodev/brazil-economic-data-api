@@ -4,6 +4,9 @@ import { z } from 'zod';
 const statuses = {
   INVALID_QUERY: 400,
   INVALID_BODY: 400,
+  INVALID_VERIFICATION: 400,
+  INVALID_API_KEY: 401,
+  ACCESS_UNAVAILABLE: 503,
   UNKNOWN_SERIES: 404,
   NOT_FOUND: 404,
   BODY_TOO_LARGE: 413,
@@ -16,6 +19,9 @@ export const apiErrorSchema = z.object({
     code: z.enum([
       'INVALID_QUERY',
       'INVALID_BODY',
+      'INVALID_VERIFICATION',
+      'INVALID_API_KEY',
+      'ACCESS_UNAVAILABLE',
       'UNKNOWN_SERIES',
       'NOT_FOUND',
       'BODY_TOO_LARGE',

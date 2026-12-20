@@ -25,6 +25,30 @@ export const dataSources = pgTable('data_sources', {
   attribution: text('attribution').notNull(),
 });
 
+export const apiConsumers = pgTable('api_consumers', {
+  email: text('email').primaryKey(),
+  id: uuid('id').defaultRandom().notNull().unique(),
+  keyDigest: text('key_digest').unique(),
+});
+
+export const apiKeyChallenges = pgTable(
+  'api_key_challenges',
+  {
+    email: text('email').notNull(),
+    action: text('action').$type<'issue' | 'rotate' | 'revoke'>().notNull(),
+    tokenDigest: text('token_digest').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.email, t.action] }),
+    check(
+      'api_key_challenge_action',
+      sql`${t.action} in ('issue','rotate','revoke')`,
+    ),
+  ],
+);
+
 export const fuelStatistics = pgTable(
   'fuel_statistics',
   {

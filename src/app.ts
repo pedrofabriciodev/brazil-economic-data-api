@@ -4,6 +4,10 @@ import {
   handleApiError,
 } from './shared/http/api-errors.js';
 import express from 'express';
+import {
+  accessRoutes,
+  type AccessDependencies,
+} from './modules/access/access-routes.js';
 import { fuelStatisticsRoutes } from './modules/fuels/presentation/fuel-statistics-route.js';
 import { fuelPriceRoutes } from './modules/fuels/presentation/fuel-prices-route.js';
 import type { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
@@ -25,10 +29,12 @@ export function createApp(
   readIpca?: IndicatorReader,
   readFuelPrices?: ReturnType<typeof createFuelPriceReader>,
   statisticsDb?: Parameters<typeof fuelStatisticsRoutes>[0],
+  access: AccessDependencies = {},
 ) {
   const app = express();
 
   app.use(express.json());
+  app.use(accessRoutes(access));
   app.use(fuelPriceRoutes(readFuelPrices));
   app.use(fuelStatisticsRoutes(statisticsDb));
 

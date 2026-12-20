@@ -1,5 +1,11 @@
 # Local development
 
+## Optional API keys
+
+Apply migrations and set `RESEND_API_KEY`, `RESEND_FROM` (a sender on a verified Resend domain) and `API_PUBLIC_BASE_URL`. Use HTTPS outside loopback. For local testing, send a JSON request to `POST /api/v1/access/requests` with `email` and an action of `issue`, `rotate` or `revoke`. Follow the verification link and confirm within 15 minutes. Issuance and rotation show the new key once. Send it in `X-API-Key` when querying public data. Omitting that header uses anonymous access. Rotation and revocation invalidate the previous key.
+
+Keep enrollment configuration local until the enrollment and request limits from F5.2 are in place.
+
 ## HTTP server
 
 Use Node.js 24 and npm. Run `npm ci` to install the locked dependencies. The server runs with local defaults. To override them in PowerShell, copy the example if you do not already have a local `.env`.
