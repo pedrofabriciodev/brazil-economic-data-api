@@ -115,3 +115,19 @@ npm run import:anp -- --file "C:/Downloads/11-glp.csv" --from 2026-11-01 --to 20
 Bounds are inclusive and use survey dates. Reports reflect available surveys. Each file is validated in batches of up to 1,000 rows and commits independently. Its import run records the name, official URL when downloaded by the command, file checksum, date bounds and row counts. The survey identity is CNPJ, product and collection date. Reimporting an identical price leaves its revision unchanged.
 
 When a file overlaps published surveys with different prices, the importer rolls back that file. Compare it with the official release and only use `--file ... --accept-corrections` after confirming the changes. Confirmed corrections append revisions. A malformed file or a conflict inside a file always fails its import. Repeating the command after resolving a failure preserves already imported releases.
+## Scheduled imports
+
+Apply migrations and run `npm run worker` in a separate process from `npm run dev`. Both use `DATABASE_URL`. Use a direct PostgreSQL connection or a session pool for the worker because each import holds an advisory lock on its database session. The manual import commands acquire the same locks.
+
+| Job | São Paulo time |
+| --- | --- |
+| IPCA | Weekdays at 10:15 |
+| Selic target | Daily at 19:20 |
+| Effective Selic | Weekdays at 19:30 |
+| PTAX | Every 15 minutes from 10:00 through 13:45 on weekdays, plus 18:20 |
+| ANP individual surveys | Daily at 03:00 |
+| ANP official statistics | Saturdays at 04:00 |
+
+On startup the worker checks the latest scheduled slot for each job. If a successful worker run already covers that slot, it skips recovery. Otherwise it runs the importer from its existing checkpoint or normal initial range. After the first successful worker run, ANP individual collection revisits the interval starting 45 days before the previous successful run. Official ANP statistics recheck the workbook catalog each week.
+
+Check `import_runs` under source code `import-worker` for the outcome of each worker or manual attempt. A competing attempt records `SKIPPED`. The next holder of a job's lock marks a previous interrupted orchestration attempt as failed. On shutdown, the worker stops scheduling and waits for in-flight imports before closing its pool.

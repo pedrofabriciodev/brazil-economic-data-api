@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { runImportJob } from '../modules/imports/run-import-job.js';
 import { createDatabase } from '../shared/database/client.js';
 import { importPtax } from '../modules/exchange-rates/infrastructure/import-ptax.js';
 const { values } = parseArgs({
@@ -9,14 +10,16 @@ const { values } = parseArgs({
   },
 });
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-const { db, close } = createDatabase(process.env.DATABASE_URL);
+const database = createDatabase(process.env.DATABASE_URL);
 try {
   console.log(
-    await importPtax(db, values.end, {
-      overlapDays: Number(values['overlap-days'] ?? 30),
-      reconcile: values.reconcile ?? false,
-    }),
+    await runImportJob(database, 'ptax', 'manual', (db) =>
+      importPtax(db, values.end, {
+        overlapDays: Number(values['overlap-days'] ?? 30),
+        reconcile: values.reconcile ?? false,
+      }),
+    ),
   );
 } finally {
-  await close();
+  await database.close();
 }
