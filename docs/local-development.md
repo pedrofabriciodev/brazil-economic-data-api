@@ -87,3 +87,17 @@ The first run starts at each series' official starting date. Requests cover at m
 Query `GET /api/v1/indicators/{series}/observations` with `selic-target` or `selic-effective`. With no dates the response contains the latest available observation. Use both `from` and `to` for chronological history (up to 3,660 calendar days per request). For a single date set both to the same day. History pages default to 100 rows; `limit` accepts 1–366. Follow `nextAfter` with the same query and its value in `after`.
 
 An optional `asOf` accepts an ISO timestamp with offset or a UTC calendar date inclusive through the end of the day. It filters by successful collection time. Before revision coverage begins, the data array is empty. The response includes `revisionCoverageStart`, the current `lastSuccessfulUpdate`, source series, attribution, and units. Queries use persisted data during an upstream outage. The API returns 400 for invalid filters, 404 for an unknown series and 503 when database access is unavailable.
+
+## ANP individual fuel price import
+
+Apply the migrations and point `DATABASE_URL` at the target PostgreSQL database. The command discovers semester CSV/ZIP archives and monthly releases on the [official ANP LPC catalog](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis). Monthly files supplement periods without a complete semester release. The default range covers the five years ending today in São Paulo. A new import preserves existing surveys outside the range.
+
+```powershell
+npm run import:anp
+npm run import:anp -- --from 2026-11-01 --to 2026-11-30
+npm run import:anp -- --file "C:/Downloads/11-glp.csv" --from 2026-11-01 --to 2026-11-30
+```
+
+Bounds are inclusive and use survey dates. Reports reflect available surveys. Each file is validated in batches of up to 1,000 rows and commits independently. Its import run records the name, official URL when downloaded by the command, file checksum, date bounds and row counts. The survey identity is CNPJ, product and collection date. Reimporting an identical price leaves its revision unchanged.
+
+When a file overlaps published surveys with different prices, the importer rolls back that file. Compare it with the official release and only use `--file ... --accept-corrections` after confirming the changes. Confirmed corrections append revisions. A malformed file or a conflict inside a file always fails its import. Repeating the command after resolving a failure preserves already imported releases.
