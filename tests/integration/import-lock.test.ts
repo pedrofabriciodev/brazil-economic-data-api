@@ -6,6 +6,9 @@ import { createLogger } from '../../src/shared/logging/logger.js';
 import { createDatabase } from '../../src/shared/database/client.js';
 import { runImportJob } from '../../src/modules/imports/run-import-job.js';
 import { importRuns } from '../../src/shared/database/schema.js';
+import request from 'supertest';
+import { createApp } from '../../src/app.js';
+import { runManualImport } from '../../src/modules/imports/run-import-job.js';
 
 const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
@@ -73,8 +76,19 @@ it.skipIf(!url)(
       });
       expect(lines.join('')).not.toContain('provider down');
       expect(
-        await runImportJob(database, 'ipca', 'manual', manual),
+        await runManualImport(database, 'ipca', manual, failed.runId),
       ).toMatchObject({ status: 'COMPLETED' });
+      const [linked] = await database.db
+        .select()
+        .from(importRuns)
+        .where(sql`${importRuns.retryOfRunId}=${failed.runId}`);
+      expect(linked).toMatchObject({
+        status: 'COMPLETED',
+        retryOfRunId: failed.runId,
+      });
+      await expect(
+        runManualImport(database, 'ptax', manual, failed.runId),
+      ).rejects.toThrow('same job');
       expect(
         (
           await database.db
@@ -84,6 +98,51 @@ it.skipIf(!url)(
           .map((row) => row.status)
           .sort(),
       ).toEqual(['COMPLETED', 'COMPLETED', 'FAILED', 'SKIPPED']);
+      const [abandoned] = await database.db
+        .insert(importRuns)
+        .values({
+          sourceCode: 'import-worker',
+          resourceKey: 'ipca',
+          scope: { trigger: 'scheduled' },
+          status: 'RUNNING',
+          startedAt: sql`clock_timestamp()`,
+        })
+        .returning();
+      const [child] = await database.db
+        .insert(importRuns)
+        .values({
+          sourceCode: 'import-worker',
+          resourceKey: 'fixture-provider',
+          scope: { orchestrationRunId: abandoned!.id },
+          status: 'RUNNING',
+          startedAt: sql`clock_timestamp()`,
+        })
+        .returning();
+      expect(
+        await runImportJob(database, 'ipca', 'startup', manual),
+      ).toMatchObject({ status: 'COMPLETED' });
+      const recovered = await database.db.select().from(importRuns);
+      expect(recovered.find((row) => row.id === child!.id)).toMatchObject({
+        status: 'FAILED',
+        failureCode: 'INTERRUPTED_JOB',
+      });
+      expect(
+        recovered.find((row) => row.retryOfRunId === abandoned!.id),
+      ).toMatchObject({ status: 'COMPLETED' });
+      const app = createApp(
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        { verify: async () => 'consumer-fixture' },
+      );
+      await request(app)
+        .post('/api/v1/imports/retry')
+        .set('X-API-Key', 'beda_' + 'a'.repeat(43))
+        .send({ retryOf: failed.runId })
+        .expect(404);
     } finally {
       await database.close();
       try {

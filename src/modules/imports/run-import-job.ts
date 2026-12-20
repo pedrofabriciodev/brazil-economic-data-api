@@ -1,5 +1,7 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { withImportRun } from './import-context.js';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { logger, withCorrelation } from '../../shared/logging/logger.js';
 import type {
   createDatabase,
@@ -24,6 +26,22 @@ const keys: Record<ImportJob, number> = {
 };
 const namespace = 22405730;
 const sourceCode = 'import-worker';
+export function runManualImport(
+  db: Parameters<typeof runImportJob>[0],
+  job: ImportJob,
+  work: Parameters<typeof runImportJob>[3],
+  retryOf?: string,
+) {
+  return runImportJob(
+    db,
+    job,
+    'manual',
+    work,
+    undefined,
+    logger,
+    z.uuid().optional().parse(retryOf),
+  );
+}
 async function unlock(session: DatabaseSession, job: ImportJob) {
   const released = await session.execute<{ released: boolean }>(
     sql`select pg_advisory_unlock(${namespace}::int,${keys[job]}::int) as released`,
@@ -41,6 +59,7 @@ export async function runImportJob(
   ) => Promise<unknown>,
   dueSince?: Date,
   log = logger,
+  retryOf?: string,
 ) {
   const correlationId = randomUUID();
   const scope = {
@@ -50,6 +69,7 @@ export async function runImportJob(
   };
   const started = performance.now();
   let runId: string | undefined;
+  let retryOfRunId: string | undefined;
   const outcome = await withCorrelation(
     correlationId,
     () =>
@@ -86,7 +106,7 @@ export async function runImportJob(
             eq(importRuns.sourceCode, sourceCode),
             eq(importRuns.resourceKey, resourceKey),
           );
-          await session
+          const interrupted = await session
             .update(importRuns)
             .set({
               status: 'FAILED',
@@ -95,7 +115,59 @@ export async function runImportJob(
               failureMessage:
                 'Previous job stopped before recording its result.',
             })
-            .where(and(identity, eq(importRuns.status, 'RUNNING')));
+            .where(and(identity, eq(importRuns.status, 'RUNNING')))
+            .returning({ id: importRuns.id });
+          if (interrupted.length) {
+            await session
+              .update(importRuns)
+              .set({
+                status: 'FAILED',
+                finishedAt: sql`clock_timestamp()`,
+                failureCode: 'INTERRUPTED_JOB',
+                failureMessage:
+                  'The owning import job stopped before recording its result.',
+              })
+              .where(
+                and(
+                  eq(importRuns.status, 'RUNNING'),
+                  inArray(
+                    sql<string>`${importRuns.scope}->>'orchestrationRunId'`,
+                    interrupted.map((row) => row.id),
+                  ),
+                ),
+              );
+          }
+          if (retryOf) {
+            const [original] = await session
+              .select({ id: importRuns.id })
+              .from(importRuns)
+              .where(
+                and(
+                  identity,
+                  eq(importRuns.id, retryOf),
+                  eq(importRuns.status, 'FAILED'),
+                ),
+              );
+            if (!original)
+              throw new Error(
+                'Retry must reference a failed orchestration attempt for the same job.',
+              );
+            retryOfRunId = original.id;
+          } else if (trigger !== 'manual') {
+            const [previous] = await session
+              .select({ id: importRuns.id, status: importRuns.status })
+              .from(importRuns)
+              .where(
+                and(
+                  identity,
+                  inArray(importRuns.status, ['FAILED', 'COMPLETED']),
+                  sql`${importRuns.scope}->>'trigger' in ('scheduled','startup')`,
+                ),
+              )
+              .orderBy(desc(importRuns.startedAt), desc(importRuns.id))
+              .limit(1);
+            if (previous?.status === 'FAILED') retryOfRunId = previous.id;
+          }
           const [last] = await session
             .select({ finishedAt: importRuns.finishedAt })
             .from(importRuns)
@@ -116,6 +188,7 @@ export async function runImportJob(
               sourceCode,
               resourceKey,
               scope,
+              retryOfRunId,
               status: 'RUNNING',
               startedAt: sql`clock_timestamp()`,
             })
@@ -125,11 +198,14 @@ export async function runImportJob(
             event: 'import.started',
             job: resourceKey,
             runId,
+            retryOfRunId,
             trigger,
             scheduledFor: scope.scheduledFor,
           });
           try {
-            const result = await work(session, last?.finishedAt ?? null);
+            const result = await withImportRun(run!.id, () =>
+              work(session, last?.finishedAt ?? null),
+            );
             await session
               .update(importRuns)
               .set({ status: 'COMPLETED', finishedAt: sql`clock_timestamp()` })
@@ -158,6 +234,7 @@ export async function runImportJob(
       event: 'import.finished',
       job: resourceKey,
       runId,
+      retryOfRunId,
       ...scope,
       status: 'FAILED',
       durationMs: Math.round(performance.now() - started),
@@ -180,6 +257,7 @@ export async function runImportJob(
     event: 'import.finished',
     job: resourceKey,
     runId,
+    retryOfRunId,
     ...scope,
     status: outcome.status,
     ...counts,

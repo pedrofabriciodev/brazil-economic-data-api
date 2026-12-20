@@ -221,6 +221,14 @@ it.skipIf(!testUrl)(
             { code: 'IPCA_PUBLICATION_FAILED' },
           ]),
         );
+        februaryValue = '0.00';
+        expect(await run()).toMatchObject({ published: 1 });
+        expect(await run(true)).toMatchObject({ published: 0 });
+        expect(await history()).toEqual([
+          ...expected.slice(0, 3),
+          { start: '9901-01-01', value: '1.01', revision: 4 },
+          expected[3],
+        ]);
         throw rollback;
       });
     } catch (error) {

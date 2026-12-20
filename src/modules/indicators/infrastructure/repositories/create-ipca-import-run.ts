@@ -1,3 +1,4 @@
+import { importScope } from '../../../imports/import-context.js';
 import type { Database } from '../../../../shared/database/client.js';
 import { importRuns } from '../../../../shared/database/schema.js';
 
@@ -8,6 +9,7 @@ export async function createIpcaImportRun(db: Database): Promise<string> {
       sourceCode: 'ibge-sidra-1737',
       resourceKey: 'ipca-monthly',
       scope: {
+        ...importScope(),
         tableId: '1737',
         variableId: '63',
         territorialLevel: 'N1',
