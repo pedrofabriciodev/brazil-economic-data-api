@@ -1,4 +1,5 @@
 import { validateIpcaMetadata } from '../schemas/ibge-ipca-metadata.js';
+import { requestIbgeJson } from './ibge-request.js';
 import { IpcaPayloadError } from '../../application/ipca-payload-error.js';
 import { parseIpcaPeriods } from '../schemas/ibge-ipca-periods.js';
 import { parseIpcaObservations } from '../schemas/ibge-ipca-observations.js';
@@ -11,18 +12,11 @@ async function fetchIbgeJson<T>(
   fetchFn: typeof fetch,
   parse: (payload: unknown) => T,
 ): Promise<T> {
-  const response = await fetchFn(`${baseUrl}/${path}`, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(10_000),
-  });
-
-  if (!response.ok) {
-    throw new Error(
-      `IBGE ${resource} request failed with HTTP ${response.status}.`,
-    );
-  }
-
-  const payload = await response.json().catch((cause: unknown) => {
+  const payload = await requestIbgeJson(
+    `${baseUrl}/${path}`,
+    resource,
+    fetchFn,
+  ).catch((cause: unknown) => {
     if (cause instanceof SyntaxError)
       throw new IpcaPayloadError(resource, cause, 'Malformed JSON.');
     throw cause;

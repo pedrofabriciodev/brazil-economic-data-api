@@ -16,6 +16,15 @@ const rowsSchema = z.array(
   }),
 );
 
+export class SgsSourceError extends Error {
+  constructor(
+    readonly code: 'SGS_INVALID_PAYLOAD' | 'SGS_PROVIDER_ERROR',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 function isWeekendRange(start: string, end: string) {
   const days = (Date.parse(end) - Date.parse(start)) / 86_400_000;
   const weekday = new Date(start).getUTCDay();
@@ -43,13 +52,19 @@ export async function fetchSelicObservations(
     dataInicial: start.split('-').reverse().join('/'),
     dataFinal: end.split('-').reverse().join('/'),
   });
+  const source = `BCB SGS ${selicSeries[series].id}`;
   const response = await fetchFn(
     `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${selicSeries[series].id}/dados?${query}`,
     {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(10_000),
     },
-  );
+  ).catch(() => {
+    throw new SgsSourceError(
+      'SGS_PROVIDER_ERROR',
+      `${source} request failed before receiving a response.`,
+    );
+  });
   if (!response.ok) {
     if (
       response.status === 404 &&
@@ -67,21 +82,45 @@ export async function fetchSelicObservations(
       )
         return [];
     }
-    throw new Error(
+    throw new SgsSourceError(
+      'SGS_PROVIDER_ERROR',
       `BCB SGS ${selicSeries[series].id} request failed with HTTP ${response.status}.`,
     );
   }
-  const rows = rowsSchema.parse(await response.json());
+  const payload: unknown = await response.json().catch((cause: unknown) => {
+    if (cause instanceof SyntaxError)
+      throw new SgsSourceError(
+        'SGS_INVALID_PAYLOAD',
+        `${source} returned malformed JSON.`,
+      );
+    throw new SgsSourceError(
+      'SGS_PROVIDER_ERROR',
+      `${source} response body could not be read.`,
+    );
+  });
+  const parsed = rowsSchema.safeParse(payload);
+  if (!parsed.success)
+    throw new SgsSourceError(
+      'SGS_INVALID_PAYLOAD',
+      `${source} returned an invalid observation list, date or decimal value.`,
+    );
+  const rows = parsed.data;
   if (
     !rows.length &&
     !(series === 'selic-effective' && isWeekendRange(start, end))
   ) {
-    throw new Error('Unexpected empty SGS response.');
+    throw new SgsSourceError(
+      'SGS_INVALID_PAYLOAD',
+      `${source}: unexpected empty observation list.`,
+    );
   }
   const seen = new Set<string>();
   return rows.map(({ data, valor }) => {
     if (data < start || data > end || seen.has(data))
-      throw new Error(`Unexpected or duplicate SGS date: ${data}`);
+      throw new SgsSourceError(
+        'SGS_INVALID_PAYLOAD',
+        `${source}: unexpected or duplicate SGS date: ${data}`,
+      );
     seen.add(data);
     return { seriesCode: series, date: data, value: valor };
   });

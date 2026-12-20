@@ -14,7 +14,10 @@ import {
   selicWindows,
   type SelicSeries,
 } from '../application/selic-series.js';
-import { fetchSelicObservations } from './adapters/bcb-selic-client.js';
+import {
+  fetchSelicObservations,
+  SgsSourceError,
+} from './adapters/bcb-selic-client.js';
 
 const source = 'bcb-sgs';
 const licenseUrl = 'https://opendatacommons.org/licenses/odbl/1-0/';
@@ -159,8 +162,12 @@ export async function importSelic(
         .update(importRuns)
         .set({
           status: 'FAILED',
-          failureCode: 'SGS_IMPORT_FAILED',
-          failureMessage: 'SGS collection or publication failed.',
+          failureCode:
+            cause instanceof SgsSourceError ? cause.code : 'SGS_IMPORT_FAILED',
+          failureMessage:
+            cause instanceof SgsSourceError
+              ? cause.message
+              : 'SGS collection or publication failed.',
           finishedAt: sql`clock_timestamp()`,
         })
         .where(and(eq(importRuns.id, runId), eq(importRuns.status, 'RUNNING')));

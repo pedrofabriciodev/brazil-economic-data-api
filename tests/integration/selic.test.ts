@@ -3,7 +3,10 @@ import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
 import { createDatabase } from '../../src/shared/database/client.js';
-import { importCheckpoints } from '../../src/shared/database/schema.js';
+import {
+  importCheckpoints,
+  importRuns,
+} from '../../src/shared/database/schema.js';
 import { importSelic } from '../../src/modules/indicators/infrastructure/import-bcb-selic.js';
 import { createSelicReader } from '../../src/modules/indicators/infrastructure/repositories/read-selic.js';
 import { selicWindows } from '../../src/modules/indicators/application/selic-series.js';
@@ -152,6 +155,30 @@ it.skipIf(!testUrl)(
           .orderBy(importCheckpoints.resourceKey);
         outage = true;
         await expect(run()).rejects.toThrow('503');
+        outage = false;
+        value = 'not-a-rate';
+        await expect(run()).rejects.toMatchObject({
+          code: 'SGS_INVALID_PAYLOAD',
+        });
+        const failures = await tx
+          .select({
+            code: importRuns.failureCode,
+            message: importRuns.failureMessage,
+          })
+          .from(importRuns)
+          .where(eq(importRuns.sourceCode, 'bcb-sgs'));
+        expect(failures).toEqual(
+          expect.arrayContaining([
+            {
+              code: 'SGS_PROVIDER_ERROR',
+              message: expect.stringContaining('HTTP 503'),
+            },
+            {
+              code: 'SGS_INVALID_PAYLOAD',
+              message: expect.stringContaining('decimal value'),
+            },
+          ]),
+        );
         expect(
           await tx
             .select()
