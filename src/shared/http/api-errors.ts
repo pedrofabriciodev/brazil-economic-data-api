@@ -10,6 +10,7 @@ const statuses = {
   UNKNOWN_SERIES: 404,
   NOT_FOUND: 404,
   BODY_TOO_LARGE: 413,
+  RATE_LIMITED: 429,
   DATABASE_UNAVAILABLE: 503,
   INTERNAL_ERROR: 500,
 } as const;
@@ -25,6 +26,7 @@ export const apiErrorSchema = z.object({
       'UNKNOWN_SERIES',
       'NOT_FOUND',
       'BODY_TOO_LARGE',
+      'RATE_LIMITED',
       'DATABASE_UNAVAILABLE',
       'INTERNAL_ERROR',
     ]),
@@ -35,6 +37,7 @@ export class ApiError extends Error {
   constructor(
     readonly code: Code,
     message: string,
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -86,6 +89,11 @@ export const handleApiError: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   const failure = classify(error);
+  if (failure.retryAfter !== undefined)
+    res.set({
+      'Retry-After': String(failure.retryAfter),
+      'Cache-Control': 'no-store',
+    });
   res.status(statuses[failure.code]).json(
     apiErrorSchema.parse({
       error: { code: failure.code, message: failure.message },

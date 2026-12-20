@@ -4,6 +4,7 @@ import {
   createApiKeyVerifier,
 } from './modules/access/api-keys.js';
 import { createVerificationSender } from './modules/access/resend.js';
+import { createRateCounter } from './modules/access/rate-limits.js';
 import { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
 import { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
 import { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
@@ -37,8 +38,20 @@ const app = createApp(
             }
           : {}),
         verify: createApiKeyVerifier(database.db),
+        limits: {
+          consume: createRateCounter(database.db),
+          anonymous: {
+            minute: env.ANONYMOUS_REQUESTS_PER_MINUTE,
+            day: env.ANONYMOUS_REQUESTS_PER_DAY,
+          },
+          authenticated: {
+            minute: env.AUTHENTICATED_REQUESTS_PER_MINUTE,
+            day: env.AUTHENTICATED_REQUESTS_PER_DAY,
+          },
+        },
       }
     : {},
+  env.TRUSTED_PROXY_IPS,
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(

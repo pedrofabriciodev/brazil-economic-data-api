@@ -4,7 +4,13 @@
 
 Apply migrations and set `RESEND_API_KEY`, `RESEND_FROM` (a sender on a verified Resend domain) and `API_PUBLIC_BASE_URL`. Use HTTPS outside loopback. For local testing, send a JSON request to `POST /api/v1/access/requests` with `email` and an action of `issue`, `rotate` or `revoke`. Follow the verification link and confirm within 15 minutes. Issuance and rotation show the new key once. Send it in `X-API-Key` when querying public data. Omitting that header uses anonymous access. Rotation and revocation invalidate the previous key.
 
-Keep enrollment configuration local until the enrollment and request limits from F5.2 are in place.
+## Request limits
+
+Anonymous reads use the client IP and default to 30 requests per UTC minute and 1,000 per UTC day. Authenticated reads use the consumer ID, even after key rotation, and default to 120 per minute and 10,000 per day. Override the four quota variables in `.env.example`. Both fixed windows must allow the request. Denied requests return JSON `429 RATE_LIMITED` with `Retry-After` in seconds until all exhausted windows reset. PostgreSQL stores the counters across application restarts and instances. Use synchronized system clocks. Active processes periodically remove counters older than the previous UTC day.
+
+Invalid keys have a separate IP quota of 10 per minute and 100 per day. Valid keys can still use their consumer quota from that IP. Verification requests allow 5 per minute and 30 per day by IP, and 1 per minute and 5 per day per normalized email across all key actions. Email throttling keeps the generic enrollment response. Token redemption allows 10 per minute and 100 per day by IP.
+
+Direct connections use the socket IP and ignore forwarded addresses. When deploying behind a reverse proxy, set `TRUSTED_PROXY_IPS` to the exact addresses of the trusted proxies. Configure the edge proxy to replace client-supplied forwarding headers.
 
 ## HTTP server
 

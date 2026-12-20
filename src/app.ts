@@ -30,8 +30,10 @@ export function createApp(
   readFuelPrices?: ReturnType<typeof createFuelPriceReader>,
   statisticsDb?: Parameters<typeof fuelStatisticsRoutes>[0],
   access: AccessDependencies = {},
+  trustedProxyIps: string[] = [],
 ) {
   const app = express();
+  app.set('trust proxy', trustedProxyIps.length ? trustedProxyIps : false);
 
   app.use(express.json());
   app.use(accessRoutes(access));

@@ -43,6 +43,13 @@
       "when": 1797797279496,
       "tag": "0005_api_key_enrollment",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797797786203,
+      "tag": "0006_api_rate_counters",
+      "breakpoints": true
     }
   ]
 }
