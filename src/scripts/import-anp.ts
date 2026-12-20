@@ -13,11 +13,11 @@ const { values } = parseArgs({
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
 const database = createDatabase(process.env.DATABASE_URL);
 try {
-  console.log(
-    await runImportJob(database, 'anp-retail', 'manual', (db) =>
-      collectAnpRetail(db, values),
-    ),
+  await runImportJob(database, 'anp-retail', 'manual', (db) =>
+    collectAnpRetail(db, values),
   );
+} catch {
+  process.exitCode = 1;
 } finally {
   await database.close();
 }

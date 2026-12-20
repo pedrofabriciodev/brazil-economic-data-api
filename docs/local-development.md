@@ -1,5 +1,9 @@
 # Local development
 
+## Structured logs
+
+The API, worker and manual imports write Pino JSON events to stdout. The default `LOG_LEVEL` is `info`. HTTP responses include a server-generated `X-Request-Id`. Use that value to find request and key management events. Import events include a correlation ID, job, trigger, outcome and duration. When present, the orchestration `runId` links to `import_runs.id`, and the same correlation ID is stored in the run scope. Logs use route templates and selected fields, with credentials, request bodies, verification links and email addresses omitted.
+
 ## Optional API keys
 
 Apply migrations and set `RESEND_API_KEY`, `RESEND_FROM` (a sender on a verified Resend domain) and `API_PUBLIC_BASE_URL`. Use HTTPS outside loopback. For local testing, send a JSON request to `POST /api/v1/access/requests` with `email` and an action of `issue`, `rotate` or `revoke`. Follow the verification link and confirm within 15 minutes. Issuance and rotation show the new key once. Send it in `X-API-Key` when querying public data. Omitting that header uses anonymous access. Rotation and revocation invalidate the previous key.

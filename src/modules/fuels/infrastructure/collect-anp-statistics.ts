@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import { currentLogger } from '../../../shared/logging/logger.js';
 import { eq, sql } from 'drizzle-orm';
 import type { DatabaseSession } from '../../../shared/database/client.js';
 import {
@@ -165,7 +166,10 @@ export async function collectAnpStatistics(
             finishedAt: sql`clock_timestamp()`,
           })
           .where(eq(importRuns.id, run!.id));
-        console.log(file.name, {
+        currentLogger().info({
+          event: 'import.file_published',
+          job: 'anp-statistics',
+          runId: run!.id,
           read: rows.length,
           published,
           conflictingKeys: conflicts.size,

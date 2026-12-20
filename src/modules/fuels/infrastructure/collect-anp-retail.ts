@@ -1,4 +1,5 @@
 import { mkdtemp, unlink, rmdir } from 'node:fs/promises';
+import { currentLogger } from '../../../shared/logging/logger.js';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
@@ -34,14 +35,21 @@ export async function collectAnpRetail(
   if (values['accept-corrections'] && !values.file)
     throw new Error('Confirm corrections for one reviewed file via --file.');
   if (values.file) {
-    console.log(
-      await importAnpFile(
-        db,
-        { path: values.file, name: basename(values.file) },
-        { from, to },
-        values['accept-corrections'],
-      ),
+    const result = await importAnpFile(
+      db,
+      { path: values.file, name: basename(values.file) },
+      { from, to },
+      values['accept-corrections'],
     );
+    currentLogger().info({
+      event: 'import.file_published',
+      job: 'anp-retail',
+      runId: result.runId,
+      from,
+      to,
+      read: result.read,
+      published: result.published,
+    });
   } else {
     const catalog = await fetch(anpCatalog, {
       signal: AbortSignal.timeout(30_000),
@@ -58,10 +66,20 @@ export async function collectAnpRetail(
         const path = join(folder, name);
         try {
           await downloadAnpRelease(url, path);
-          console.log(
-            name,
-            await importAnpFile(db, { path, name, url }, { from, to }),
+          const result = await importAnpFile(
+            db,
+            { path, name, url },
+            { from, to },
           );
+          currentLogger().info({
+            event: 'import.file_published',
+            job: 'anp-retail',
+            runId: result.runId,
+            from,
+            to,
+            read: result.read,
+            published: result.published,
+          });
         } finally {
           await unlink(path).catch((error: NodeJS.ErrnoException) => {
             if (error.code !== 'ENOENT') throw error;

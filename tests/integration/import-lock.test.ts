@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
 import { expect, it, vi } from 'vitest';
+import { createLogger } from '../../src/shared/logging/logger.js';
 import { createDatabase } from '../../src/shared/database/client.js';
 import { runImportJob } from '../../src/modules/imports/run-import-job.js';
 import { importRuns } from '../../src/shared/database/schema.js';
@@ -48,11 +49,29 @@ it.skipIf(!url)(
       expect(
         await runImportJob(database, 'ipca', 'startup', manual, new Date(0)),
       ).toMatchObject({ status: 'UP_TO_DATE' });
+      const lines: string[] = [];
+      const log = createLogger({ write: (message) => lines.push(message) });
       await expect(
-        runImportJob(database, 'ipca', 'manual', async () => {
-          throw new Error('provider down');
-        }),
+        runImportJob(
+          database,
+          'ipca',
+          'manual',
+          async () => {
+            throw new Error('provider down');
+          },
+          undefined,
+          log,
+        ),
       ).rejects.toThrow('provider down');
+      const [started, failed] = lines.map((line) => JSON.parse(line));
+      expect(failed).toMatchObject({
+        status: 'FAILED',
+        job: 'ipca',
+        trigger: 'manual',
+        correlationId: started.correlationId,
+        runId: started.runId,
+      });
+      expect(lines.join('')).not.toContain('provider down');
       expect(
         await runImportJob(database, 'ipca', 'manual', manual),
       ).toMatchObject({ status: 'COMPLETED' });

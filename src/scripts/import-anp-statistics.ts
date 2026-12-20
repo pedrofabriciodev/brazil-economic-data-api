@@ -6,11 +6,11 @@ const { values } = parseArgs({ options: { file: { type: 'string' } } });
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
 const database = createDatabase(process.env.DATABASE_URL);
 try {
-  console.log(
-    await runImportJob(database, 'anp-statistics', 'manual', (db) =>
-      collectAnpStatistics(db, values),
-    ),
+  await runImportJob(database, 'anp-statistics', 'manual', (db) =>
+    collectAnpStatistics(db, values),
   );
+} catch {
+  process.exitCode = 1;
 } finally {
   await database.close();
 }
