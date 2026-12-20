@@ -1,4 +1,9 @@
 import { createApp } from './app.js';
+import {
+  createApiKeys,
+  createApiKeyVerifier,
+} from './modules/access/api-keys.js';
+import { createVerificationSender } from './modules/access/resend.js';
 import { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
 import { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
 import { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
@@ -17,6 +22,23 @@ const app = createApp(
   readObservations,
   database && createFuelPriceReader(database.db),
   database?.db,
+  database
+    ? {
+        ...(env.RESEND_API_KEY && env.RESEND_FROM && env.API_PUBLIC_BASE_URL
+          ? {
+              keys: createApiKeys(
+                database.db,
+                createVerificationSender({
+                  apiKey: env.RESEND_API_KEY,
+                  from: env.RESEND_FROM,
+                  publicBaseUrl: env.API_PUBLIC_BASE_URL,
+                }),
+              ),
+            }
+          : {}),
+        verify: createApiKeyVerifier(database.db),
+      }
+    : {},
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
