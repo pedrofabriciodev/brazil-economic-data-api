@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { currentLogger } from '../../shared/logging/logger.js';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database } from '../../shared/database/client.js';
 import {
@@ -30,7 +31,7 @@ export function createApiKeys(
         .returning({ tokenDigest: apiKeyChallenges.tokenDigest });
       if (created)
         await send(email, action, token).catch(() => {
-          console.warn('Verification email delivery failed.');
+          currentLogger().warn({ event: 'access.delivery_failed', action });
         });
     },
     async redeem(token: string) {

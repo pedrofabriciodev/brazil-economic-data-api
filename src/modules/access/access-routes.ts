@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { currentLogger } from '../../shared/logging/logger.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../../shared/http/api-errors.js';
@@ -86,6 +87,11 @@ export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
       abuseQuotas.verificationEmail,
     );
     if (!retry) await keys.request(input.data.email, input.data.action);
+    currentLogger().info({
+      event: 'access.verification_requested',
+      action: input.data.action,
+      emailQuotaReached: Boolean(retry),
+    });
     res.status(202).json({
       data: {
         message:
@@ -114,6 +120,10 @@ export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
         'INVALID_VERIFICATION',
         'This verification cannot be redeemed. Request a new link if needed.',
       );
+    currentLogger().info({
+      event: 'access.key_changed',
+      action: result.action,
+    });
     res.json({ data: result });
   });
   router.get('/api/v1/access/verify', (_req, res) => {

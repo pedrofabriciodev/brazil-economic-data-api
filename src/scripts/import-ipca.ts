@@ -9,11 +9,11 @@ const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required for the IPCA import.');
 const database = createDatabase(url);
 try {
-  console.log(
-    await runImportJob(database, 'ipca', 'manual', (db) =>
-      collectIbgeIpca(db, { reconcile: args.includes('--reconcile') }),
-    ),
+  await runImportJob(database, 'ipca', 'manual', (db) =>
+    collectIbgeIpca(db, { reconcile: args.includes('--reconcile') }),
   );
+} catch {
+  process.exitCode = 1;
 } finally {
   await database.close();
 }

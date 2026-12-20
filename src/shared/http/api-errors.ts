@@ -89,6 +89,7 @@ export const handleApiError: ErrorRequestHandler = (error, _req, res, next) => {
     return;
   }
   const failure = classify(error);
+  res.locals.errorCode = failure.code;
   if (failure.retryAfter !== undefined)
     res.set({
       'Retry-After': String(failure.retryAfter),

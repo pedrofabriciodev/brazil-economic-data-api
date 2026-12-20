@@ -4,6 +4,7 @@ import {
   handleApiError,
 } from './shared/http/api-errors.js';
 import express from 'express';
+import { requestLogging } from './shared/http/request-logging.js';
 import {
   accessRoutes,
   type AccessDependencies,
@@ -31,8 +32,10 @@ export function createApp(
   statisticsDb?: Parameters<typeof fuelStatisticsRoutes>[0],
   access: AccessDependencies = {},
   trustedProxyIps: string[] = [],
+  requestLog = requestLogging(),
 ) {
   const app = express();
+  app.use(requestLog);
   app.set('trust proxy', trustedProxyIps.length ? trustedProxyIps : false);
 
   app.use(express.json());

@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { logger } from './shared/logging/logger.js';
 import {
   createApiKeys,
   createApiKeyVerifier,
@@ -54,9 +55,7 @@ const app = createApp(
   env.TRUSTED_PROXY_IPS,
 );
 const server = app.listen(env.PORT, env.HOST, () => {
-  console.log(
-    `Brazil Economic Data API listening at http://${env.HOST}:${env.PORT}`,
-  );
+  logger.info({ event: 'api.started', port: env.PORT });
 });
 function shutdown() {
   server.close(() => {

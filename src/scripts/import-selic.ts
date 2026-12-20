@@ -30,15 +30,15 @@ try {
   for (const series of selected
     ? [selected]
     : (['selic-target', 'selic-effective'] as const)) {
-    console.log(
-      await runImportJob(database, series, 'manual', (db) =>
-        importSelic(db, series, end, {
-          overlapDays,
-          reconcile: values.reconcile ?? false,
-        }),
-      ),
+    await runImportJob(database, series, 'manual', (db) =>
+      importSelic(db, series, end, {
+        overlapDays,
+        reconcile: values.reconcile ?? false,
+      }),
     );
   }
+} catch {
+  process.exitCode = 1;
 } finally {
   await database.close();
 }

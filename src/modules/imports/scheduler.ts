@@ -23,7 +23,7 @@ export function startSchedules(dispatch: Dispatch) {
   function run(job: ImportJob, trigger: 'scheduled' | 'startup', slot: Date) {
     const promise = dispatch(job, trigger, slot)
       .catch(() => {
-        console.error('Scheduled import failed:', job);
+        // The job runner records the failure with its correlation ID.
       })
       .finally(() => pending.delete(promise));
     pending.add(promise);
