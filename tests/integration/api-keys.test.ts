@@ -1,10 +1,11 @@
-import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import {
   createApiKeys,
   createApiKeyVerifier,
@@ -35,17 +36,8 @@ const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
   'redeems once under concurrency and enforces rotation and revocation',
   async () => {
-    const target = new URL(url!);
-    if (target.pathname !== '/brazil_economic_data_test')
-      throw new Error('Expected isolated test database.');
-    const schema = 'access_test_' + randomUUID().replaceAll('-', '');
-    const admin = createDatabase(url!);
-    target.searchParams.set('options', '-c search_path=' + schema);
-    const { db, close } = createDatabase(target.href);
+    const { db, close } = await openIntegrationDatabase();
     try {
-      await admin.db.execute(sql.raw('create schema ' + schema));
-      const ddl = await readFile('drizzle/0005_api_key_enrollment.sql', 'utf8');
-      await db.execute(sql.raw(ddl));
       const tokens = new Map<string, string>();
       const keys = createApiKeys(db, async (email, action, token) => {
         tokens.set(email + action, token);
@@ -117,14 +109,7 @@ it.skipIf(!url)(
       await client.post('/api/v1/imports').expect(404);
     } finally {
       await close();
-      try {
-        await admin.db.execute(
-          sql.raw('drop schema if exists ' + schema + ' cascade'),
-        );
-      } finally {
-        await admin.close();
-      }
     }
   },
-  15000,
+  integrationTimeoutMs,
 );

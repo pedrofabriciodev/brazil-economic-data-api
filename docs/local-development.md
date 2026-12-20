@@ -94,7 +94,16 @@ Run the same command again to check for new months or changed source modificatio
 
 Run `npm run test:unit` for the colocated Vitest specifications. They use fixtures and controlled responses and run without PostgreSQL or network access.
 
-For the complete suite, start and migrate the isolated test database. In a PowerShell session set `TEST_DATABASE_URL` to the test database connection string and run `npm test`. The IPCA and Selic integration tests use controlled provider responses and roll back their changes.
+Run the integration suite from the repository root:
+
+```powershell
+docker compose --profile test up -d --wait postgres-test
+npm run test:integration
+```
+
+The command defaults to the local Compose test connection shown above. Each database-backed scenario creates a temporary database from `template0`, applies all versioned migrations and drops that database during cleanup. The test role needs `CREATEDB`, which the Compose test service provides. For a different test service, set `TEST_DATABASE_URL` to its dedicated `brazil_economic_data_test` connection. Provider responses use controlled fixtures.
+
+To run unit and integration tests together, set `TEST_DATABASE_URL` and run `npm test`. The dedicated integration command always runs the PostgreSQL tests and reports a connection failure if the test service is unavailable.
 
 ## Selic import and HTTP queries
 

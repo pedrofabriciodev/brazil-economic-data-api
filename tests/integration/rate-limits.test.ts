@@ -1,28 +1,18 @@
-import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { sql } from 'drizzle-orm';
 import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import { createRateCounter } from '../../src/modules/access/rate-limits.js';
 
 const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
   'enforces independent limits, resets, and enrollment abuse controls',
   async () => {
-    const target = new URL(url!);
-    if (target.pathname !== '/brazil_economic_data_test')
-      throw new Error('Expected isolated test database.');
-    const schema = 'rate_test_' + randomUUID().replaceAll('-', '');
-    const admin = createDatabase(url!);
-    target.searchParams.set('options', '-c search_path=' + schema);
-    const { db, close } = createDatabase(target.href);
+    const { db, close } = await openIntegrationDatabase();
     try {
-      await admin.db.execute(sql.raw('create schema ' + schema));
-      await db.execute(
-        sql.raw(await readFile('drizzle/0006_api_rate_counters.sql', 'utf8')),
-      );
       let now = Date.UTC(2025, 0, 1);
       const consume = createRateCounter(db, () => now);
       const key = 'beda_' + 'a'.repeat(43);
@@ -104,14 +94,7 @@ it.skipIf(!url)(
       await enroll().expect('Retry-After', '60').expect(429);
     } finally {
       await close();
-      try {
-        await admin.db.execute(
-          sql.raw('drop schema if exists ' + schema + ' cascade'),
-        );
-      } finally {
-        await admin.close();
-      }
     }
   },
-  15000,
+  integrationTimeoutMs,
 );

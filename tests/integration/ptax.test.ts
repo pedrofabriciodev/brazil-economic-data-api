@@ -1,6 +1,9 @@
 import request from 'supertest';
 import { it, expect } from 'vitest';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import { importPtax } from '../../src/modules/exchange-rates/infrastructure/import-ptax.js';
 import { createPtaxReader } from '../../src/modules/exchange-rates/infrastructure/read-ptax.js';
 import { createApp } from '../../src/app.js';
@@ -19,7 +22,7 @@ it('validates PTAX filters and reports unavailable storage', async () => {
 it.skipIf(!url)(
   'publishes PTAX revisions and serves latest, historical and point-in-time quotations',
   async () => {
-    const { db, close } = createDatabase(url!);
+    const { db, close } = await openIntegrationDatabase();
     const rollback = new Error('End of isolated PTAX test');
     try {
       await expect(
@@ -106,4 +109,5 @@ it.skipIf(!url)(
       await close();
     }
   },
+  integrationTimeoutMs,
 );

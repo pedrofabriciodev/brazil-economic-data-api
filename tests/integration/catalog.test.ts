@@ -2,7 +2,10 @@ import request from 'supertest';
 import { it, expect } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app.js';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import { ensureIpcaCatalog } from '../../src/modules/indicators/infrastructure/repositories/ensure-ipca-catalog.js';
 import { createCatalogReader } from '../../src/modules/indicators/infrastructure/repositories/read-catalog.js';
 import {
@@ -26,9 +29,7 @@ const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
   'serves registered metadata and attribution directly from PostgreSQL',
   async () => {
-    if (new URL(url!).pathname !== '/brazil_economic_data_test')
-      throw new Error('Expected isolated test database.');
-    const { db, close } = createDatabase(url!);
+    const { db, close } = await openIntegrationDatabase();
     const rollback = new Error('End of catalog test');
     try {
       await expect(
@@ -63,4 +64,5 @@ it.skipIf(!url)(
       await close();
     }
   },
+  integrationTimeoutMs,
 );

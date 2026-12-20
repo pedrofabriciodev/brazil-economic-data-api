@@ -3,9 +3,11 @@ import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { createSelicReader } from '../../src/modules/indicators/infrastructure/repositories/read-selic.js';
 import { expect, it } from 'vitest';
-import { createDatabase } from '../../src/shared/database/client.js';
 import {
-  importCheckpoints,
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
+import {
   importRuns,
   observations,
   observationRevisions,
@@ -18,13 +20,7 @@ const testUrl = process.env.TEST_DATABASE_URL;
 it.skipIf(!testUrl)(
   'imports IPCA, preserves revisions and rolls back incomplete runs',
   async () => {
-    if (
-      !testUrl ||
-      new URL(testUrl).pathname !== '/brazil_economic_data_test'
-    ) {
-      throw new Error('Use the isolated brazil_economic_data_test database.');
-    }
-    const { db, close } = createDatabase(testUrl);
+    const { db, close } = await openIntegrationDatabase();
     const rollback = new Error('End of isolated test');
     const january = '990101';
     const february = '990102';
@@ -74,14 +70,6 @@ it.skipIf(!testUrl)(
     };
     try {
       await db.transaction(async (tx) => {
-        await tx
-          .delete(importCheckpoints)
-          .where(
-            and(
-              eq(importCheckpoints.resourceKey, 'ipca-monthly'),
-              eq(importCheckpoints.sourceCode, 'ibge-sidra-1737'),
-            ),
-          );
         const run = (reconcile = false) =>
           collectIbgeIpca(tx, { batchSize: 1, reconcile }, fetchFixture);
         const history = () =>
@@ -249,4 +237,5 @@ it.skipIf(!testUrl)(
       await close();
     }
   },
+  integrationTimeoutMs,
 );
