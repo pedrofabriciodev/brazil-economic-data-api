@@ -1,14 +1,16 @@
 import { validateIpcaMetadata } from '../schemas/ibge-ipca-metadata.js';
+import { IpcaPayloadError } from '../../application/ipca-payload-error.js';
 import { parseIpcaPeriods } from '../schemas/ibge-ipca-periods.js';
 import { parseIpcaObservations } from '../schemas/ibge-ipca-observations.js';
 
 const baseUrl = 'https://servicodados.ibge.gov.br/api/v3/agregados/1737';
 
-async function fetchIbgeJson(
+async function fetchIbgeJson<T>(
   path: string,
-  resource: string,
+  resource: IpcaPayloadError['resource'],
   fetchFn: typeof fetch,
-): Promise<unknown> {
+  parse: (payload: unknown) => T,
+): Promise<T> {
   const response = await fetchFn(`${baseUrl}/${path}`, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(10_000),
@@ -20,19 +22,26 @@ async function fetchIbgeJson(
     );
   }
 
-  return response.json();
+  const payload = await response.json().catch((cause: unknown) => {
+    if (cause instanceof SyntaxError)
+      throw new IpcaPayloadError(resource, cause, 'Malformed JSON.');
+    throw cause;
+  });
+  try {
+    return parse(payload);
+  } catch (cause) {
+    throw new IpcaPayloadError(resource, cause);
+  }
 }
 
 export async function checkIpcaMetadata(
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
-  const payload = await fetchIbgeJson('metadados', 'metadata', fetchFn);
-  validateIpcaMetadata(payload);
+  await fetchIbgeJson('metadados', 'metadata', fetchFn, validateIpcaMetadata);
 }
 
 export async function fetchIpcaPeriods(fetchFn: typeof fetch = fetch) {
-  const payload = await fetchIbgeJson('periodos', 'periods', fetchFn);
-  return parseIpcaPeriods(payload);
+  return fetchIbgeJson('periodos', 'periods', fetchFn, parseIpcaPeriods);
 }
 
 export async function fetchIpcaObservations(
@@ -54,18 +63,30 @@ export async function fetchIpcaObservations(
   const periods = encodeURIComponent([...requested].join('|'));
   const query = new URLSearchParams({ localidades: 'N1[all]' });
   const path = `periodos/${periods}/variaveis/63?${query}`;
-  const payload = await fetchIbgeJson(path, 'observations', fetchFn);
-  const observations = parseIpcaObservations(payload);
+  const observations = await fetchIbgeJson(
+    path,
+    'observations',
+    fetchFn,
+    parseIpcaObservations,
+  );
 
   const received = new Set(observations.map(({ periodId }) => periodId));
   for (const periodId of requested) {
     if (!received.has(periodId)) {
-      throw new Error(`IBGE omitted requested IPCA period: ${periodId}`);
+      throw new IpcaPayloadError(
+        'observations',
+        undefined,
+        `IBGE omitted requested IPCA period: ${periodId}`,
+      );
     }
   }
   for (const periodId of received) {
     if (!requested.has(periodId)) {
-      throw new Error(`IBGE returned unexpected IPCA period: ${periodId}`);
+      throw new IpcaPayloadError(
+        'observations',
+        undefined,
+        `IBGE returned unexpected IPCA period: ${periodId}`,
+      );
     }
   }
 

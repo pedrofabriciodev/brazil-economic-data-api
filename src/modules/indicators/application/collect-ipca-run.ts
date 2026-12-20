@@ -3,6 +3,8 @@ import {
   type IpcaProvider,
 } from './collect-ipca-batches.js';
 
+import { IpcaPayloadError } from './ipca-payload-error.js';
+
 interface ImportRuns {
   create(): Promise<string>;
   start(runId: string): Promise<void>;
@@ -32,10 +34,19 @@ export async function collectIpcaRun<T extends { periodId: string }>(
     }
   } catch (cause) {
     try {
-      await runs.fail(runId, {
-        code: 'IPCA_COLLECTION_FAILED',
-        message: 'Could not collect and validate the requested IBGE IPCA data.',
-      });
+      await runs.fail(
+        runId,
+        cause instanceof IpcaPayloadError
+          ? {
+              code: 'IPCA_INVALID_PAYLOAD',
+              message: cause.message,
+            }
+          : {
+              code: 'IPCA_COLLECTION_FAILED',
+              message:
+                'Could not collect and validate the requested IBGE IPCA data.',
+            },
+      );
     } catch (recordingError) {
       throw new AggregateError(
         [cause, recordingError],

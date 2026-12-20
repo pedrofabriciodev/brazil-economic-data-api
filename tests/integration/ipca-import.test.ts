@@ -29,6 +29,7 @@ it.skipIf(!testUrl)(
     let januaryValue = '0.42';
     let februaryValue = '...';
     let outage = false;
+    let invalid = false;
     const fetchFixture: typeof fetch = async (input) => {
       const path = decodeURIComponent(new URL(String(input)).pathname);
       if (path.endsWith('/metadados'))
@@ -47,6 +48,8 @@ it.skipIf(!testUrl)(
         throw new Error('Unexpected fixture request');
       if (outage && period === february)
         return new Response(null, { status: 503 });
+      if (invalid && period === february)
+        return Response.json({ unexpected: true });
       return Response.json([
         {
           id: '63',
@@ -138,6 +141,13 @@ it.skipIf(!testUrl)(
         await expect(run()).rejects.toThrow('503');
         expect(await readIpcaCheckpoint(tx)).toEqual(checkpoint);
         outage = false;
+        invalid = true;
+        await expect(run()).rejects.toThrow(
+          'Invalid IPCA observations payload',
+        );
+        expect(await readIpcaCheckpoint(tx)).toEqual(checkpoint);
+        expect(await history()).toEqual(expected);
+        invalid = false;
         // PostgreSQL numeric supports at most 131072 digits before the decimal.
         // Force a database error after the January revision has been written.
         februaryValue = '1'.repeat(131073);
@@ -151,6 +161,7 @@ it.skipIf(!testUrl)(
         expect(failures).toEqual(
           expect.arrayContaining([
             { code: 'IPCA_COLLECTION_FAILED' },
+            { code: 'IPCA_INVALID_PAYLOAD' },
             { code: 'IPCA_PUBLICATION_FAILED' },
           ]),
         );
