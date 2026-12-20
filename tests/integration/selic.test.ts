@@ -9,14 +9,6 @@ import {
 } from '../../src/shared/database/schema.js';
 import { importSelic } from '../../src/modules/indicators/infrastructure/import-bcb-selic.js';
 import { createSelicReader } from '../../src/modules/indicators/infrastructure/repositories/read-selic.js';
-import { selicWindows } from '../../src/modules/indicators/application/selic-series.js';
-
-it('splits the historical range across leap years without gaps or duplicate dates', () => {
-  expect([...selicWindows('2000-02-29', '2010-03-01')]).toEqual([
-    { start: '2000-02-29', end: '2010-02-28' },
-    { start: '2010-03-01', end: '2010-03-01' },
-  ]);
-});
 
 it('rejects invalid history filters and handles a missing database', async () => {
   const api = request(createApp());

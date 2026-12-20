@@ -119,6 +119,7 @@ it.skipIf(!testUrl)(
           value: '0.42',
         });
         expect(initial).toMatchObject({ read: 2, published: 1, markers: 1 });
+        const range = { from: '9901-01-01', to: '9901-02-01' };
         expect(await run()).toMatchObject({ read: 0, published: 0 });
         januaryValue = '0.420';
         expect(await run(true)).toMatchObject({ read: 2, published: 0 });
@@ -126,6 +127,8 @@ it.skipIf(!testUrl)(
         januaryValue = '-0.36';
         februaryValue = '0.00';
         expect(await run()).toMatchObject({ published: 2 });
+        const corrected = await api.get(path).query(range).expect(200);
+        const correctedAt = corrected.body.data[0].collectedAt;
         modified = '03/03/2024';
         januaryValue = '0.42';
         februaryValue = '...';
@@ -147,7 +150,6 @@ it.skipIf(!testUrl)(
           { start: '9901-02-01', value: '0.00', revision: 1 },
         ];
         expect(await history()).toEqual(expected);
-        const range = { from: '9901-01-01', to: '9901-02-01' };
         const current = await api.get(path).query(range).expect(200);
         expect(
           current.body.data.map((row: { value: string }) => row.value),
@@ -181,7 +183,17 @@ it.skipIf(!testUrl)(
           .get(path)
           .query({ ...range, asOf: coverage })
           .expect(200);
-        expect(historical.body.data).toHaveLength(1);
+        expect(historical.body.data).toMatchObject([
+          { date: '9901-01-01', value: '0.42' },
+        ]);
+        const beforeReversion = await api
+          .get(path)
+          .query({ ...range, asOf: correctedAt })
+          .expect(200);
+        expect(beforeReversion.body.data).toMatchObject([
+          { date: '9901-01-01', value: '-0.36' },
+          { date: '9901-02-01', value: '0.00' },
+        ]);
         const empty = await api
           .get(path)
           .query({ ...range, asOf: '1900-01-01' })
