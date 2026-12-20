@@ -44,12 +44,19 @@ export function selicRoutes(read?: SelicReader, readIpca?: IndicatorReader) {
       return;
     }
     const parsed = filters.safeParse(req.query);
-    if (!parsed.success) {
+    const monthAligned =
+      parsed.success &&
+      [parsed.data.from, parsed.data.to, parsed.data.after].every(
+        (date) => !date || date.endsWith('-01'),
+      );
+    if (!parsed.success || (series === 'ipca-monthly' && !monthAligned)) {
       res.status(400).json({
         error: {
           code: 'INVALID_QUERY',
           message:
-            'Use inclusive from/to dates (up to 3660 days), optional after, limit (1–366) and asOf.',
+            series === 'ipca-monthly'
+              ? 'Use first-of-month from/to dates (up to 3660 days), optional first-of-month after, limit (1–366) and asOf.'
+              : 'Use inclusive from/to dates (up to 3660 days), optional after, limit (1–366) and asOf.',
         },
       });
       return;

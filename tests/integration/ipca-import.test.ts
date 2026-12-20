@@ -153,6 +153,30 @@ it.skipIf(!testUrl)(
           current.body.data.map((row: { value: string }) => row.value),
         ).toEqual(['0.42', '0.00']);
         expect(current.body.lastSuccessfulUpdate).toBeTruthy();
+        const page = await api
+          .get(path)
+          .query({ ...range, limit: 1 })
+          .expect(200);
+        expect(page.body.nextAfter).toBe('9901-01-01');
+        const next = await api
+          .get(path)
+          .query({ ...range, limit: 1, after: page.body.nextAfter })
+          .expect(200);
+        expect([...page.body.data, ...next.body.data]).toEqual(
+          current.body.data,
+        );
+        expect(next.body.nextAfter).toBeNull();
+        for (const invalid of [
+          { ...range, to: '9901-02-02' },
+          { ...range, after: '9901-01-02' },
+          { ...range, limit: 367 },
+          { ...range, sort: 'desc' },
+          { ...range, from: '9800-01-01' },
+        ]) {
+          expect(
+            (await api.get(path).query(invalid).expect(400)).body.error.code,
+          ).toBe('INVALID_QUERY');
+        }
         const historical = await api
           .get(path)
           .query({ ...range, asOf: coverage })

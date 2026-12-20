@@ -10,6 +10,8 @@ Projeto de API REST de código aberto para consultar dados econômicos oficiais 
 
 Importe o IPCA com `npm run import:ipca` e consulte `/api/v1/indicators/ipca-monthly/observations` para obter o mês mais recente no banco. Use `?from=2024-01-01&to=2024-03-01` para consultar janeiro a março. O intervalo inclui o primeiro dia de cada mês de referência. Adicione `asOf=2025-01-01` para selecionar revisões coletadas até o fim desse dia em UTC. A resposta inclui `lastSuccessfulUpdate` e `revisionCoverageStart`, inclusive quando a lista está vazia.
 
+O hist?rico usa ordem cronol?gica e aceita at? 3.660 dias por consulta. Use `limit` (1 a 366, padr?o 100) e passe `nextAfter` como `after` com os mesmos filtros. Um cursor nulo indica a ?ltima p?gina. Mantenha o mesmo `asOf` entre as p?ginas para fixar o corte de revis?es. No IPCA, `from`, `to` e `after` devem ser o primeiro dia do m?s. Filtros inv?lidos retornam HTTP 400 com `INVALID_QUERY`.
+
 ### Consultar a Selic localmente
 
 `GET /api/v1/indicators` lista as séries cadastradas com definição, unidade, frequência, atribuição da fonte e filtros aceitos na consulta de observações. Um banco com as migrations aplicadas e sem séries cadastradas retorna `{"data":[]}`.
