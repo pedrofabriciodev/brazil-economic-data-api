@@ -1,3 +1,7 @@
+import {
+  ApiError,
+  databaseUnavailable,
+} from '../../../shared/http/api-errors.js';
 import { Router } from 'express';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -43,21 +47,16 @@ export function fuelStatisticsRoutes(
   router.get('/api/v1/fuels/statistics', async (req, res) => {
     const parsed = filters.safeParse(req.query);
     if (!parsed.success) {
-      res.status(400).json({
-        error: {
-          code: 'INVALID_QUERY',
-          message:
-            'Provide frequency, geographic level and inclusive from/to dates spanning at most 3660 days.',
-        },
-      });
-      return;
+      throw new ApiError(
+        'INVALID_QUERY',
+        'Provide frequency, geographic level and inclusive from/to dates spanning at most 3660 days.',
+      );
     }
     const q = parsed.data;
-    try {
-      if (!db) throw new Error('Database not configured.');
-      const limit = q.limit ?? 50,
-        offset = q.offset ?? 0;
-      const result = await db.execute(sql`
+    if (!db) throw databaseUnavailable();
+    const limit = q.limit ?? 50,
+      offset = q.offset ?? 0;
+    const result = await db.execute(sql`
         select period_start::text as "periodStart",period_end::text as "periodEnd",location,nullif(state,'') as state,product,unit,
           mean::text,minimum::text,maximum::text,sample_count as "sampleCount"
         from fuel_statistics
@@ -66,25 +65,17 @@ export function fuelStatisticsRoutes(
         ${q.state ? sql`and state=${q.state}` : sql``}
         ${q.product ? sql`and product=${q.product}` : sql``}
         order by period_start,state,location,product,unit limit ${limit + 1} offset ${offset}`);
-      res.json({
-        frequency: q.frequency,
-        level: q.level,
-        source: 'ANP / LPC',
-        sourceUrl: statisticsCatalog,
-        data: result.rows.slice(0, limit),
-        nextOffset:
-          result.rows.length > limit && offset + limit <= 99999
-            ? offset + limit
-            : null,
-      });
-    } catch {
-      res.status(503).json({
-        error: {
-          code: 'DATABASE_UNAVAILABLE',
-          message: 'Stored ANP statistics are currently unavailable.',
-        },
-      });
-    }
+    res.json({
+      frequency: q.frequency,
+      level: q.level,
+      source: 'ANP / LPC',
+      sourceUrl: statisticsCatalog,
+      data: result.rows.slice(0, limit),
+      nextOffset:
+        result.rows.length > limit && offset + limit <= 99999
+          ? offset + limit
+          : null,
+    });
   });
   return router;
 }

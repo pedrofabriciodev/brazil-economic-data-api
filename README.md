@@ -57,6 +57,8 @@ See [Data sources](docs/data-sources.md) for series identifiers, coverage, and s
 
 ## Planned API access
 
+Errors use a JSON object with `error.code` and `error.message`. Use the HTTP status and code to handle failures. Invalid filters return `400 INVALID_QUERY`, unknown routes return `404 NOT_FOUND`, unavailable database connections return `503 DATABASE_UNAVAILABLE`, and unexpected errors return `500 INTERNAL_ERROR`.
+
 - **Current and historical data.** Use the latest available value by default or select an earlier reference date or period. Where supported, `asOf` selects what the API had recorded by a given cutoff based on successful collection time.
 - **Source and freshness.** Results will identify the source, unit, reference period, and last successful update. Queries will use stored data so existing records remain available during a source outage.
 - **JSON and interactive documentation.** Data and errors will use JSON. The planned Swagger UI at `/api/docs` will let consumers explore and try the published operations.
