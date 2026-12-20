@@ -90,6 +90,8 @@ An optional `asOf` accepts an ISO timestamp with offset or a UTC calendar date i
 
 ## ANP individual fuel price import
 
+For aggregate statistics, use `npm run import:anp-statistics` after applying migrations. It discovers official XLS, XLSB and XLSX releases. Each workbook commits independently. Conflicting rows for the same product, period and location are recorded in the import run's `scope.conflicts` and excluded from updates. Failed downloads or invalid workbooks are reported at the end of the run. Use `--file` to retry a downloaded official workbook.
+
 Apply the migrations and point `DATABASE_URL` at the target PostgreSQL database. The command discovers semester CSV/ZIP archives and monthly releases on the [official ANP LPC catalog](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis). Monthly files supplement periods without a complete semester release. The default range covers the five years ending today in São Paulo. A new import preserves existing surveys outside the range.
 
 ```powershell
