@@ -10,6 +10,8 @@ An open-source REST API project for exploring official Brazilian economic data. 
 
 Import IPCA with `npm run import:ipca`, then query `/api/v1/indicators/ipca-monthly/observations` for the latest stored month. Use `?from=2024-01-01&to=2024-03-01` for January through March. Dates match the first day of each reference month, inclusive. Add `asOf=2025-01-01` to select only revisions collected through that UTC day. The response reports `lastSuccessfulUpdate` and `revisionCoverageStart`, including for empty results.
 
+History uses chronological order and supports up to 3,660 days per request. Use `limit` (1?366, default 100) and pass `nextAfter` as `after` with the same filters. A null cursor ends pagination. Keep the same `asOf` across pages to pin the revision cutoff. For IPCA, `from`, `to` and `after` must be the first day of a month. Invalid filters return HTTP 400 with `INVALID_QUERY`.
+
 ### Try the Selic API locally
 
 `GET /api/v1/indicators` lists registered indicator series with definitions, units, frequency, source attribution and supported observation filters. A migrated database with no registered series returns `{"data":[]}`.
