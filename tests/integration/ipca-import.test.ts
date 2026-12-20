@@ -3,6 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../src/app.js';
 import { createSelicReader } from '../../src/modules/indicators/infrastructure/repositories/read-selic.js';
 import { expect, it } from 'vitest';
+import { ipcaMetadata, ipcaObservation } from '../fixtures/ipca.js';
 import {
   integrationTimeoutMs,
   openIntegrationDatabase,
@@ -31,13 +32,7 @@ it.skipIf(!testUrl)(
     let invalid = false;
     const fetchFixture: typeof fetch = async (input) => {
       const path = decodeURIComponent(new URL(String(input)).pathname);
-      if (path.endsWith('/metadados'))
-        return Response.json({
-          id: 1737,
-          periodicidade: { frequencia: 'mensal' },
-          nivelTerritorial: { Administrativo: ['N1'] },
-          variaveis: [{ id: 63, unidade: '%' }],
-        });
+      if (path.endsWith('/metadados')) return Response.json(ipcaMetadata);
       if (path.endsWith('/periodos'))
         return Response.json(
           [january, february].map((id) => ({ id, modificacao: modified })),
@@ -49,24 +44,12 @@ it.skipIf(!testUrl)(
         return new Response(null, { status: 503 });
       if (invalid && period === february)
         return Response.json({ unexpected: true });
-      return Response.json([
-        {
-          id: '63',
-          unidade: '%',
-          resultados: [
-            {
-              series: [
-                {
-                  localidade: { id: '1', nivel: { id: 'N1' } },
-                  serie: {
-                    [period]: period === january ? januaryValue : februaryValue,
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      ]);
+      return Response.json(
+        ipcaObservation(
+          period,
+          period === january ? januaryValue : februaryValue,
+        ),
+      );
     };
     try {
       await db.transaction(async (tx) => {

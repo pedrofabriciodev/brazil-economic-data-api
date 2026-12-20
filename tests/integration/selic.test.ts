@@ -35,6 +35,7 @@ it.skipIf(!testUrl)(
       await db.transaction(async (tx) => {
         let value = '11.25';
         let outage = false;
+        let latestOverride: string | undefined;
         const fetchFixture: typeof fetch = async (input) => {
           if (outage) return new Response(null, { status: 503 });
           const url = new URL(String(input));
@@ -64,7 +65,11 @@ it.skipIf(!testUrl)(
           return Response.json(
             dates.map((date) => ({
               data: date.split('-').reverse().join('/'),
-              valor: target ? value : '11.15',
+              valor: target
+                ? date === '2024-02-05' && latestOverride !== undefined
+                  ? latestOverride
+                  : value
+                : '11.15',
             })),
           );
         };
@@ -140,8 +145,10 @@ it.skipIf(!testUrl)(
           .from(importCheckpoints)
           .where(eq(importCheckpoints.sourceCode, 'bcb-sgs'))
           .orderBy(importCheckpoints.resourceKey);
+        const baseline = (await api.get(path).expect(200)).body;
         outage = true;
         await expect(run()).rejects.toThrow('503');
+        expect((await api.get(path).expect(200)).body).toEqual(baseline);
         outage = false;
         value = 'not-a-rate';
         await expect(run()).rejects.toMatchObject({
@@ -173,7 +180,30 @@ it.skipIf(!testUrl)(
             .where(eq(importCheckpoints.sourceCode, 'bcb-sgs'))
             .orderBy(importCheckpoints.resourceKey),
         ).toEqual(before);
-        expect((await api.get(path)).body.data[0].value).toBe('11.50');
+        expect((await api.get(path).expect(200)).body).toEqual(baseline);
+        value = '11.50';
+        latestOverride = '11.75';
+        const recovered = await run();
+        expect(recovered).toMatchObject({ published: 1 });
+        const [checkpoint] = await tx
+          .select()
+          .from(importCheckpoints)
+          .where(eq(importCheckpoints.resourceKey, 'selic-target'));
+        expect(checkpoint?.lastSuccessfulRunId).toBe(recovered.runId);
+        const latest = (await api.get(path).expect(200)).body;
+        expect(latest.data[0]).toMatchObject({ date: end, value: '11.75' });
+        expect(latest.revisionCoverageStart).toBe(
+          baseline.revisionCoverageStart,
+        );
+        expect(latest.lastSuccessfulUpdate).not.toBe(
+          baseline.lastSuccessfulUpdate,
+        );
+        const previous = await api
+          .get(path)
+          .query({ asOf: baseline.data[0].collectedAt })
+          .expect(200);
+        expect(previous.body.data).toEqual(baseline.data);
+        expect((await run()).published).toBe(0);
         throw rollback;
       });
     } catch (error) {

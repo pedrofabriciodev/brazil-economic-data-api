@@ -1,4 +1,5 @@
 import request from 'supertest';
+import { eq } from 'drizzle-orm';
 import { it, expect } from 'vitest';
 import {
   integrationTimeoutMs,
@@ -7,6 +8,10 @@ import {
 import { importPtax } from '../../src/modules/exchange-rates/infrastructure/import-ptax.js';
 import { createPtaxReader } from '../../src/modules/exchange-rates/infrastructure/read-ptax.js';
 import { createApp } from '../../src/app.js';
+import {
+  importCheckpoints,
+  importRuns,
+} from '../../src/shared/database/schema.js';
 
 const url = process.env.TEST_DATABASE_URL;
 const path = '/api/v1/exchange-rates/usd-brl';
@@ -91,16 +96,49 @@ it.skipIf(!url)(
                 .expect(200)
             ).body.nextAfter,
           ).toBeNull();
+          const readCheckpoint = async () => {
+            const [row] = await tx
+              .select()
+              .from(importCheckpoints)
+              .where(eq(importCheckpoints.sourceCode, 'bcb-ptax'));
+            return row;
+          };
+          const publishedBeforeFailure = (await api.get(path).expect(200)).body;
+          const before = await readCheckpoint();
+          buy = 1.2;
+          let fetchedBulletins = false;
           await expect(
-            importPtax(
-              tx,
-              '1994-07-05',
-              {},
-              async () => new Response(null, { status: 503 }),
-            ),
+            importPtax(tx, '1994-07-05', {}, async (input) => {
+              if (String(input).includes('CotacaoMoeda')) {
+                fetchedBulletins = true;
+                return source(input);
+              }
+              expect(fetchedBulletins).toBe(true);
+              return new Response(null, { status: 503 });
+            }),
           ).rejects.toThrow('503');
+          expect(await readCheckpoint()).toEqual(before);
+          expect((await api.get(path).expect(200)).body).toEqual(
+            publishedBeforeFailure,
+          );
+          const failures = await tx
+            .select()
+            .from(importRuns)
+            .where(eq(importRuns.status, 'FAILED'));
+          expect(failures).toContainEqual(
+            expect.objectContaining({
+              failureCode: 'PTAX_IMPORT_FAILED',
+              recordsPublished: 0,
+            }),
+          );
+          const recovery = await importPtax(tx, '1994-07-05', {}, source);
+          expect(recovery.published).toBe(4);
+          expect(await readCheckpoint()).toMatchObject({
+            lastSuccessfulRunId: recovery.runId,
+            cursor: { through: '1994-07-05' },
+          });
           expect((await api.get(path).expect(200)).body.data[0].buy).toBe(
-            '1.1',
+            '1.2',
           );
           throw rollback;
         }),
