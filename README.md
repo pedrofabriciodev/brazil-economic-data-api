@@ -39,6 +39,8 @@ These queries return the latest stored bulletin, all bulletins for one date, and
 
 ### Import individual fuel prices locally
 
+Query `GET /api/v1/fuels/prices` after importing ANP data. Filter by `cnpj` (14 digits), partial retailer `name`, exact `brand`, `state`, `municipality` or `product`. Use inclusive `from` and `to` dates up to 3,660 days, or omit both for the last 30 days. Results sort by survey date. Set `sort=price` with a single product for ascending price order. Pages default to 50 rows and accept `limit` up to 100. Pass `nextAfter` as `after` with the same effective dates, filters and sort.
+
 After migrating PostgreSQL, run `npm run import:anp` to load the last five years of available ANP retail surveys. The importer reads official semester archives and newer monthly releases. It stores individual prices and their provenance in PostgreSQL. See the [ANP import guide](docs/local-development.md#anp-individual-fuel-price-import).
 
 ## Planned datasets

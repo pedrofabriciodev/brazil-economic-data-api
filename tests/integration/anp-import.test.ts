@@ -2,6 +2,9 @@ import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
+import request from 'supertest';
+import { createApp } from '../../src/app.js';
+import { createFuelPriceReader } from '../../src/modules/fuels/infrastructure/read-fuel-prices.js';
 import { expect, it } from 'vitest';
 import { createDatabase } from '../../src/shared/database/client.js';
 import { importAnpFile } from '../../src/modules/fuels/infrastructure/import-anp.js';
@@ -57,6 +60,46 @@ it.skipIf(!testUrl)(
             (await tx.execute(sql`select 1 from fuel_price_revisions`)).rows,
           ).toHaveLength(7);
           expect((await importFile(true)).published).toBe(1);
+          const api = request(
+            createApp(
+              undefined,
+              undefined,
+              undefined,
+              undefined,
+              createFuelPriceReader(tx),
+            ),
+          );
+          const endpoint = '/api/v1/fuels/prices';
+          const range = { from: '2025-11-01', to: '2025-11-30' };
+          await api.get(endpoint).query({ sort: 'price' }).expect(400);
+          const current = await api
+            .get(endpoint)
+            .query({
+              ...range,
+              name: 'Posto;',
+              cnpj: '01234567000190',
+              state: 'CE',
+              municipality: 'Fortaleza',
+              product: 'gasoline-c',
+              sort: 'price',
+            })
+            .expect(200);
+          expect(current.body.data).toMatchObject([
+            { price: '5.79', date: '2025-11-11', unit: 'BRL/L' },
+          ]);
+          const first = await api
+            .get(endpoint)
+            .query({ ...range, limit: 1 })
+            .expect(200);
+          expect(first.body.data).toHaveLength(1);
+          const next = await api
+            .get(endpoint)
+            .query({ ...range, limit: 1, after: first.body.nextAfter })
+            .expect(200);
+          expect(next.body.data).toHaveLength(1);
+          expect(next.body.data[0].product).not.toBe(
+            first.body.data[0].product,
+          );
           const result = await tx.execute(
             sql`select cnpj,product,unit,price::text from fuel_price_revisions where product in ('gnv','glp-p13','gasoline-c') order by product,revision`,
           );

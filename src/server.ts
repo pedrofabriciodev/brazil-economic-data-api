@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
 import { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
 import { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
 import { createDatabase } from './shared/database/client.js';
@@ -14,6 +15,7 @@ const app = createApp(
   database && createPtaxReader(database.db),
   database && createCatalogReader(database.db),
   readObservations,
+  database && createFuelPriceReader(database.db),
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
