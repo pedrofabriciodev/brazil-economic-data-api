@@ -4,7 +4,7 @@
 
 An open-source REST API project for exploring official Brazilian economic data. The planned API will let applications retrieve the latest available values, query historical periods, and trace each result to its source.
 
-**Status: in development.** Run the API locally with PostgreSQL and explore its endpoints in Swagger UI at `/api/docs`. Scheduled imports and optional email-verified API keys are available for local use. Public deployment is planned for the MVP.
+**Status: in development.** Clone the repository, run the API locally with PostgreSQL and explore its endpoints in Swagger UI at `/api/docs`. Scheduled imports and optional email-verified API keys are available for local use. A hosted instance is optional and subject to a zero-cost plan.
 
 ### Query monthly IPCA locally
 
@@ -98,6 +98,7 @@ English is the primary documentation language. Portuguese reference versions are
 | Requirements | [Read](docs/requirements.md) | [Consultar](docs/requirements.pt-BR.md) |
 | Data sources | [Read](docs/data-sources.md) | [Consultar](docs/data-sources.pt-BR.md) |
 | Architecture | [Read](docs/architecture.md) | [Consultar](docs/architecture.pt-BR.md) |
+| Distribution and local operation | [Read](docs/production.md) | [Consultar](docs/production.pt-BR.md) |
 
 Follow delivery in the [GitHub milestones](https://github.com/pedrofabriciodev/brazil-economic-data-api/milestones) and use [GitHub Issues](https://github.com/pedrofabriciodev/brazil-economic-data-api/issues) for bugs, questions about the project, and proposals.
 

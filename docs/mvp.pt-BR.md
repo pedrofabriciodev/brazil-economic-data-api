@@ -38,15 +38,17 @@ Verificar a titularidade do e-mail antes de emitir, rotacionar ou revogar uma ch
 
 ## Critérios de conclusão
 
+O MVP é distribuído pelo repositório para execução local. Uma instância hospedada é opcional e deve respeitar a política de custo zero. [Plano de distribuição](production.pt-BR.md)
+
 Aplicar RNF-01–RNF-15 e RN-01–RN-21 durante o desenvolvimento. Antes da publicação, conferir cada item no serviço em execução e nos resultados dos testes.
 
 - [ ] As três fontes alimentam o catálogo. Conferir unidades, precisão, cobertura e atribuição com amostras das fontes.
 - [ ] Importações agendadas, reprocessamentos concorrentes e reconciliação preservam unicidade e versões. Os logs identificam lotes com falha e novas tentativas.
 - [ ] Conferir filtros, ordenação, paginação, últimos valores e `asOf`. Durante uma indisponibilidade simulada da fonte, os dados persistidos e a última atualização bem-sucedida permanecem disponíveis.
-- [ ] Testar acesso anônimo e autenticado, verificação de e-mail, rotação e revogação, ambas as janelas de cotas e bloqueio do acesso administrativo para consumidores. Verificar HTTPS e proteção de segredos.
-- [ ] Executar cenários de aceite, testes unitários e de integração na CI. Conferir o comportamento da API com a OpenAPI e realizar uma consulta pública pelo Swagger UI.
+- [ ] Testar acesso anônimo e autenticado, verificação de e-mail, rotação e revogação, ambas as janelas de cotas e bloqueio do acesso administrativo para consumidores. Conferir a proteção de segredos e verificar HTTPS em eventual instância hospedada.
+- [ ] Executar cenários de aceite, testes unitários e de integração na CI. Conferir o comportamento da API com a OpenAPI e realizar uma consulta pelo Swagger UI local.
 - [ ] Validar a configuração local em uma cópia limpa e executar as migrations versionadas em um PostgreSQL vazio. Atender às metas de latência acordadas no RNF-12 para uma carga documentada.
-- [ ] Confirmar obrigações de reutilização, atualizar o README e a documentação bilíngue e validar a verificação de saúde e os exemplos públicos em produção via HTTPS.
+- [ ] Confirmar obrigações de reutilização, atualizar o README e a documentação bilíngue e validar o health check local e os exemplos executáveis.
 
 ## Versões posteriores
 

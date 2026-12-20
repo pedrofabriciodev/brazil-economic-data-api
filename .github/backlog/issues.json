@@ -657,15 +657,15 @@
   },
   {
     "id": "F7.1",
-    "title": "Define production infrastructure",
-    "objective": "Select hosting for the API, worker and PostgreSQL based on measured requirements.",
+    "title": "Define zero-cost distribution and local operation",
+    "objective": "Define a reproducible self-hosted MVP and evaluate optional free hosting against measured requirements.",
     "tasks": [
       "Estimate storage and connection budgets and verify session lock support",
-      "Plan HTTPS, secret delivery, backups, recovery and monitoring"
+      "Document local operation and the requirements for an optional zero-cost hosted instance"
     ],
     "acceptance": [
-      "The documented choice covers costs and resource limits",
-      "A representative import and query workload has measurable latency and recovery targets"
+      "The documented release path uses a local clone with no recurring hosting cost",
+      "A representative import and query workload has measured latency and storage"
     ],
     "dependsOn": ["F5.3"],
     "references": ["docs/architecture.md", "docs/adr/0005-worker-execution.md"],
@@ -674,15 +674,15 @@
   },
   {
     "id": "F7.2",
-    "title": "Deploy the public API",
-    "objective": "Publish the stable MVP after checking the release criteria.",
+    "title": "Verify the locally runnable release",
+    "objective": "Validate the API, worker and database from a clean clone before the GitHub release.",
     "tasks": [
-      "Verify reuse obligations, run migrations and deploy the API and worker",
-      "Check HTTPS, health, scheduled jobs, quotas and Swagger UI"
+      "Verify reuse obligations and apply migrations to a clean local database",
+      "Start the API and worker and check health, imports, quotas and Swagger UI"
     ],
     "acceptance": [
-      "The public endpoint serves documented data and CI is green",
-      "Release checks include measured latency during import and a tested recovery procedure"
+      "The local endpoint serves documented data and CI is green",
+      "The local demo can be reproduced from the release instructions, including retry or recovery"
     ],
     "dependsOn": ["F7.1", "F5.5", "F6.3", "F6.4", "F6.5"],
     "references": ["docs/mvp.md", "docs/data-sources.md"],
@@ -695,7 +695,7 @@
     "objective": "Help users and contributors understand the released API.",
     "tasks": [
       "Document local setup, migrations, configuration and test commands",
-      "Link to the public contract interface, sources, attribution and release scope"
+      "Link to the local Swagger UI instructions, sources, attribution and release scope"
     ],
     "acceptance": [
       "A clean checkout follows the documented setup successfully",
@@ -709,13 +709,13 @@
   {
     "id": "F7.4",
     "title": "Create API consumption examples",
-    "objective": "Demonstrate how to consume the deployed API from client applications.",
+    "objective": "Demonstrate how to consume an instance started from the repository.",
     "tasks": [
       "Provide runnable examples for IPCA, Selic, exchange rates and fuel prices",
       "Include anonymous and authenticated requests with placeholders and error handling"
     ],
     "acceptance": [
-      "Example responses match the deployed contract",
+      "Example responses match the released contract",
       "A reader can reproduce a historical query and handle an exhausted quota"
     ],
     "dependsOn": ["F7.2", "F7.3"],
@@ -729,7 +729,7 @@
     "objective": "Present the project and its engineering decisions to potential employers.",
     "tasks": [
       "Describe the problem, architecture and a verified data flow",
-      "Link the repository, documentation and live demo"
+      "Link the repository, documentation and a reproducible demo"
     ],
     "acceptance": [
       "Public links work and examples use actual released capabilities",

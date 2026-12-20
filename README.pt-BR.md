@@ -4,7 +4,7 @@
 
 Projeto de API REST de código aberto para consultar dados econômicos oficiais do Brasil. A API permitirá consultar os valores mais recentes, explorar séries históricas e identificar a fonte de cada resultado.
 
-**Status: em desenvolvimento.** Execute a API localmente com PostgreSQL e explore as rotas no Swagger UI em `/api/docs`. A coleta agendada e as chaves opcionais verificadas por e-mail já estão disponíveis para uso local. A publicação da API está prevista para o MVP.
+**Status: em desenvolvimento.** Clone o repositório, execute a API localmente com PostgreSQL e explore as rotas no Swagger UI em `/api/docs`. A coleta agendada e as chaves opcionais verificadas por e-mail já estão disponíveis para uso local. Uma instância online é opcional e depende de um plano gratuito.
 
 ### Consultar o IPCA mensal localmente
 
@@ -96,6 +96,7 @@ curl.exe -i http://127.0.0.1:3000/health
 | Requisitos | [Consultar](docs/requirements.pt-BR.md) | [Ler](docs/requirements.md) |
 | Fontes de dados | [Consultar](docs/data-sources.pt-BR.md) | [Ler](docs/data-sources.md) |
 | Arquitetura | [Consultar](docs/architecture.pt-BR.md) | [Ler](docs/architecture.md) |
+| Distribuição e execução local | [Consultar](docs/production.pt-BR.md) | [Ler](docs/production.md) |
 
 Acompanhe as entregas nas [milestones do GitHub](https://github.com/pedrofabriciodev/brazil-economic-data-api/milestones). Use as [issues](https://github.com/pedrofabriciodev/brazil-economic-data-api/issues) para relatar problemas, tirar dúvidas sobre o projeto ou propor melhorias.
 
