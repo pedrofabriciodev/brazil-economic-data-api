@@ -1,19 +1,14 @@
+import {
+  referenceMonth,
+  brazilianDate,
+} from '../../../../shared/data/provider-formats.js';
 import { z } from 'zod';
-
-const modificationDateSchema = z
-  .string()
-  .regex(/^\d{2}\/\d{2}\/\d{4}$/)
-  .transform((value) => {
-    const [day, month, year] = value.split('/');
-    return `${year}-${month}-${day}`;
-  })
-  .pipe(z.iso.date());
 
 const ibgeIpcaPeriodsSchema = z
   .array(
     z.object({
-      id: z.string().regex(/^\d{4}(0[1-9]|1[0-2])$/),
-      modificacao: modificationDateSchema,
+      id: referenceMonth,
+      modificacao: brazilianDate,
     }),
   )
   .min(1)

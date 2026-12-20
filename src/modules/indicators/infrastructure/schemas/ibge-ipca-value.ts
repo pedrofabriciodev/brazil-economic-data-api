@@ -1,10 +1,9 @@
+import { decimalText } from '../../../../shared/data/provider-formats.js';
 type IpcaValue =
   { kind: 'numeric'; value: string } | { kind: 'marker'; raw: string };
 
-const decimalPattern = /^-?\d+(?:\.\d+)?$/;
-
 export function parseIpcaValue(raw: string): IpcaValue {
-  if (decimalPattern.test(raw)) {
+  if (decimalText.test(raw)) {
     return { kind: 'numeric', value: raw };
   }
 
