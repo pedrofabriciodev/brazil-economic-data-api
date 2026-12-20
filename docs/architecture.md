@@ -23,7 +23,7 @@ flowchart LR
     ANP[ANP] --> Worker
 ```
 
-The diagram shows local Compose services and data flow. Production will use Docker for the API and worker. Phase 7 will select hosting and the PostgreSQL provider. A managed database, including Supabase, remains an option if it meets storage, connection and session requirements.
+The diagram shows local services and data flow. The MVP is distributed on GitHub for local execution, with PostgreSQL in Docker Compose and separate API and worker processes. See [Distribution and local operation](production.md) for the zero-cost policy and release verification.
 
 ## 2. Architectural principles
 

@@ -38,15 +38,17 @@ Verify email ownership before issuing, rotating or revoking a key. Verification 
 
 ## Release checklist
 
+The MVP is distributed through the repository for local execution. A hosted instance is optional and must fit the zero-cost policy. [Distribution plan](production.md)
+
 Apply RNF-01–RNF-15 and RN-01–RN-21 throughout delivery. Check each item against the running service and test results before release.
 
 - [ ] All three sources populate the catalog. Verify units, precision, coverage and attribution against source samples.
 - [ ] Scheduled imports, concurrent retries and reconciliation preserve uniqueness and revision history. Logs identify failed batches and their retries.
 - [ ] Verify filters, sorting, pagination, latest values and `asOf`. During a simulated source outage, stored data and the last successful update remain available.
-- [ ] Test anonymous and authenticated access, email verification, key rotation and revocation, both quota windows and denial of administrative access to consumers. Check HTTPS and secret protection.
-- [ ] Run the acceptance scenarios, unit tests and integration tests in CI. Check API behavior against OpenAPI and run a public query in Swagger UI.
+- [ ] Test anonymous and authenticated access, email verification, key rotation and revocation, both quota windows and denial of administrative access to consumers. Check secret protection and verify HTTPS for any hosted instance.
+- [ ] Run the acceptance scenarios, unit tests and integration tests in CI. Check API behavior against OpenAPI and run a query in the local Swagger UI.
 - [ ] Verify local setup from a clean checkout and run versioned migrations against an empty PostgreSQL database. Meet the latency targets agreed under RNF-12 for a documented workload.
-- [ ] Confirm reuse obligations, update the README and bilingual documentation, and verify the production health check and public examples over HTTPS.
+- [ ] Confirm reuse obligations, update the README and bilingual documentation, and verify the local health check and runnable examples.
 
 ## Later releases
 
