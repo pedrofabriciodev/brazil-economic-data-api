@@ -49,7 +49,7 @@ it.skipIf(!url)(
               definition: row!.definition,
               unit: row!.unit,
               frequency: row!.frequency,
-              supportedFilters: [],
+              supportedFilters: ['from', 'to', 'asOf', 'after', 'limit'],
               source: expect.objectContaining({
                 code: row!.sourceCode,
                 attribution: expect.any(String),

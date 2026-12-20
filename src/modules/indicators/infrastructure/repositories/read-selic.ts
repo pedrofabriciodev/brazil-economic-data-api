@@ -1,14 +1,15 @@
 import { sql } from 'drizzle-orm';
 import type { createDatabase } from '../../../../shared/database/client.js';
 import type {
-  SelicReader,
+  IndicatorReader,
   SelicObservation,
 } from '../../application/read-selic.js';
 
 export function createSelicReader(
   db: Pick<ReturnType<typeof createDatabase>['db'], 'execute'>,
-): SelicReader {
+): IndicatorReader {
   return async (series, query) => {
+    const source = series === 'ipca-monthly' ? 'ibge-sidra-1737' : 'bcb-sgs';
     const limit = query.from ? (query.limit ?? 100) : 1;
     const cutoff =
       query.asOf?.length === 10
@@ -31,7 +32,7 @@ export function createSelicReader(
       ${query.after ? sql`and o.period_start > ${query.after}::date` : sql``}
       order by o.period_start ${query.from ? sql`asc` : sql`desc`} limit ${query.from ? limit + 1 : 1})
       select coalesce((select jsonb_agg(to_jsonb(page) order by date) from page),'[]'::jsonb) as data,
-      (select to_jsonb(r.finished_at) from import_checkpoints c join import_runs r on r.id=c.last_successful_run_id where c.source_code='bcb-sgs' and c.resource_key=${series}) as updated,
+      (select to_jsonb(r.finished_at) from import_checkpoints c join import_runs r on r.id=c.last_successful_run_id where c.source_code=${source} and c.resource_key=${series}) as updated,
       (select to_jsonb(min(r.collected_at)) from observation_revisions r join observations o on o.id=r.observation_id where o.series_code=${series}) as coverage`);
     const row = result.rows[0]!;
     const data = row.data.slice(0, limit);

@@ -8,10 +8,12 @@ import { env } from './config/env.js';
 const database = process.env.DATABASE_URL
   ? createDatabase(process.env.DATABASE_URL)
   : undefined;
+const readObservations = database && createSelicReader(database.db);
 const app = createApp(
-  database && createSelicReader(database.db),
+  readObservations,
   database && createPtaxReader(database.db),
   database && createCatalogReader(database.db),
+  readObservations,
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
