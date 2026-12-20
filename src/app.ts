@@ -1,4 +1,5 @@
 import express from 'express';
+import { fuelStatisticsRoutes } from './modules/fuels/presentation/fuel-statistics-route.js';
 import { fuelPriceRoutes } from './modules/fuels/presentation/fuel-prices-route.js';
 import type { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
 import { catalogRoutes } from './modules/indicators/presentation/catalog-route.js';
@@ -18,11 +19,13 @@ export function createApp(
   readCatalog?: ReturnType<typeof createCatalogReader>,
   readIpca?: IndicatorReader,
   readFuelPrices?: ReturnType<typeof createFuelPriceReader>,
+  statisticsDb?: Parameters<typeof fuelStatisticsRoutes>[0],
 ) {
   const app = express();
 
   app.use(express.json());
   app.use(fuelPriceRoutes(readFuelPrices));
+  app.use(fuelStatisticsRoutes(statisticsDb));
 
   const healthResponseSchema = z.object({
     status: z.literal('ok'),

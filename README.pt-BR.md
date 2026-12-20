@@ -39,6 +39,8 @@ As consultas retornam o último boletim persistido, todos os boletins da data e 
 
 ### Importar preços individuais de combustíveis
 
+Para carregar as estatísticas oficiais semanais e mensais, aplique as migrations e execute `npm run import:anp-statistics`. Para importar uma planilha oficial específica, use `npm run import:anp-statistics -- --file caminho/planilha.xlsx`. Consulte `/api/v1/fuels/statistics?frequency=monthly&level=state&from=2024-01-01&to=2024-12-31`. Os níveis são `country`, `region`, `state` e `municipality`. Use os nomes oficiais nos filtros `product`, `location` e `state`. As datas limitam o início do período. Passe `nextOffset` como `offset` para a próxima página. A API retorna os valores publicados pela ANP, incluindo médias ponderadas onde aplicável.
+
 Consulte `GET /api/v1/fuels/prices` depois de importar os dados da ANP. Filtre por `cnpj` (14 dígitos), parte do nome (`name`), bandeira exata (`brand`), UF (`state`), município (`municipality`) ou produto (`product`). Use `from` e `to` inclusivos para intervalos de até 3.660 dias. Sem datas, a consulta cobre os últimos 30 dias. Use `sort=price` com um único produto para ordenar por menor preço. Cada página tem 50 registros por padrão e aceita `limit` de até 100. Passe `nextAfter` como `after` com as mesmas datas efetivas, filtros e ordenação.
 
 Após aplicar as migrations no PostgreSQL, execute `npm run import:anp` para carregar os últimos cinco anos disponíveis da pesquisa de revenda da ANP. O importador lê os arquivos semestrais e as publicações mensais mais recentes. Os preços individuais e a origem dos arquivos ficam registrados no banco. [Guia de importação](docs/local-development.md#anp-individual-fuel-price-import)

@@ -29,6 +29,13 @@
       "when": 1797778517005,
       "tag": "0003_anp_fuel_price_revisions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797782489769,
+      "tag": "0004_anp_fuel_statistics",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,44 @@ export const dataSources = pgTable('data_sources', {
   attribution: text('attribution').notNull(),
 });
 
+export const fuelStatistics = pgTable(
+  'fuel_statistics',
+  {
+    frequency: text('frequency').notNull(),
+    level: text('level').notNull(),
+    location: text('location').notNull(),
+    state: text('state').notNull(),
+    product: text('product').notNull(),
+    unit: text('unit').notNull(),
+    periodStart: date('period_start').notNull(),
+    periodEnd: date('period_end').notNull(),
+    mean: numeric('mean').notNull(),
+    minimum: numeric('minimum'),
+    maximum: numeric('maximum'),
+    sampleCount: integer('sample_count'),
+    importRunId: uuid('import_run_id')
+      .notNull()
+      .references(() => importRuns.id),
+  },
+  (t) => [
+    primaryKey({
+      columns: [
+        t.frequency,
+        t.level,
+        t.periodStart,
+        t.state,
+        t.location,
+        t.product,
+        t.unit,
+      ],
+    }),
+    check(
+      'fuel_statistics_bounds',
+      sql`${t.periodEnd}>=${t.periodStart} and ${t.sampleCount}>=0 and ${t.minimum}<=${t.maximum}`,
+    ),
+  ],
+);
+
 export const fuelPriceRevisions = pgTable(
   'fuel_price_revisions',
   {

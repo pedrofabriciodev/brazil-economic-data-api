@@ -16,6 +16,7 @@ const app = createApp(
   database && createCatalogReader(database.db),
   readObservations,
   database && createFuelPriceReader(database.db),
+  database?.db,
 );
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
