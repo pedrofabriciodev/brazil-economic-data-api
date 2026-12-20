@@ -1,3 +1,4 @@
+import { importScope } from '../../imports/import-context.js';
 import { basename } from 'node:path';
 import { currentLogger } from '../../../shared/logging/logger.js';
 import { eq, sql } from 'drizzle-orm';
@@ -86,7 +87,7 @@ export async function collectAnpStatistics(
         sourceCode,
         resourceKey: file.name,
         status: 'RUNNING',
-        scope: { file: file.name, url: file.url },
+        scope: { ...importScope(), file: file.name, url: file.url },
         startedAt: sql`clock_timestamp()`,
       })
       .returning({ id: importRuns.id });

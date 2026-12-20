@@ -1,3 +1,4 @@
+import { importScope } from '../../imports/import-context.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../../../shared/database/client.js';
@@ -57,7 +58,7 @@ export async function importPtax(
       .insert(importRuns)
       .values({
         ...key,
-        scope: { start, end, reconcile, overlapDays },
+        scope: { ...importScope(), start, end, reconcile, overlapDays },
         status: 'RUNNING',
         startedAt: sql`clock_timestamp()`,
       })

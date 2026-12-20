@@ -2,6 +2,12 @@
 
 ## Structured logs
 
+### Recover a failed import
+
+Use the failed `import-worker` run ID from the log or `import_runs.id` and repeat the original command with `--retry-of`. Keep the original date bounds and file selection for a targeted replay. For example, `npm run import:selic -- --series selic-effective --retry-of <failed-run-id>`. Use the source's existing `--reconcile` option to recheck older IPCA, Selic or PTAX observations. To revisit older ANP data, select the survey dates or original workbook using the import command's existing flags. These commands require the operator's database credentials.
+
+The retry records `retry_of_run_id` under the same job and uses the same advisory lock. Scheduled retries automatically link to the last failed worker attempt for that job. Once a new session owns the lock, it marks abandoned orchestration runs and their linked running provider imports as failed. Provider runs created before this linkage require separate inspection.
+
 The API, worker and manual imports write Pino JSON events to stdout. The default `LOG_LEVEL` is `info`. HTTP responses include a server-generated `X-Request-Id`. Use that value to find request and key management events. Import events include a correlation ID, job, trigger, outcome and duration. When present, the orchestration `runId` links to `import_runs.id`, and the same correlation ID is stored in the run scope. Logs use route templates and selected fields, with credentials, request bodies, verification links and email addresses omitted.
 
 ## Optional API keys

@@ -1,3 +1,4 @@
+import { importScope } from '../../imports/import-context.js';
 import { and, eq, sql } from 'drizzle-orm';
 import type { createDatabase } from '../../../shared/database/client.js';
 import { dataSources, importRuns } from '../../../shared/database/schema.js';
@@ -40,6 +41,7 @@ export async function importAnpFile(
         status: 'RUNNING',
         startedAt: sql`clock_timestamp()`,
         scope: {
+          ...importScope(),
           file: file.name,
           url: file.url ?? null,
           sha256,

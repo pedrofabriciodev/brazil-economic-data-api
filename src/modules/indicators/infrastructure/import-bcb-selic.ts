@@ -1,3 +1,4 @@
+import { importScope } from '../../imports/import-context.js';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../../../shared/database/client.js';
@@ -87,6 +88,7 @@ export async function importSelic(
       .values({
         ...key,
         scope: {
+          ...importScope(),
           start,
           end,
           overlapDays,
