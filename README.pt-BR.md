@@ -29,6 +29,10 @@ curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?view=closing&from=
 
 As consultas retornam o último boletim persistido, todos os boletins da data e os fechamentos no intervalo inclusivo. Compra e venda são valores decimais em texto, em reais por dólar. O horário mantém as frações de segundo da fonte. Dias sem cotação retornam uma lista vazia. A consulta de fechamentos aceita até 3.660 dias e retorna 100 registros por página por padrão. Use `limit` (1 a 366) e passe `nextAfter` como `after` na próxima página. Em qualquer consulta, `asOf` aceita um instante com fuso ou uma data inclusiva em UTC para recuperar as revisões coletadas até aquele momento.
 
+### Importar preços individuais de combustíveis
+
+Após aplicar as migrations no PostgreSQL, execute `npm run import:anp` para carregar os últimos cinco anos disponíveis da pesquisa de revenda da ANP. O importador lê os arquivos semestrais e as publicações mensais mais recentes. Os preços individuais e a origem dos arquivos ficam registrados no banco. [Guia de importação](docs/local-development.md#anp-individual-fuel-price-import)
+
 ## Dados previstos para o MVP
 
 | Fonte | Dados |

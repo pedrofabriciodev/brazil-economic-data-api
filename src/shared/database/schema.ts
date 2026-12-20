@@ -25,6 +25,35 @@ export const dataSources = pgTable('data_sources', {
   attribution: text('attribution').notNull(),
 });
 
+export const fuelPriceRevisions = pgTable(
+  'fuel_price_revisions',
+  {
+    cnpj: text('cnpj').notNull(),
+    product: text('product').notNull(),
+    surveyDate: date('survey_date').notNull(),
+    revision: integer('revision').notNull(),
+    price: numeric('price').notNull(),
+    unit: text('unit').notNull(),
+    state: text('state').notNull(),
+    municipality: text('municipality').notNull(),
+    retailer: jsonb('retailer').notNull(),
+    collectedAt: timestamp('collected_at', { withTimezone: true }).notNull(),
+    importRunId: uuid('import_run_id')
+      .notNull()
+      .references(() => importRuns.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.cnpj, t.product, t.surveyDate, t.revision] }),
+    index('fuel_price_location_idx').on(
+      t.product,
+      t.surveyDate,
+      t.state,
+      t.municipality,
+    ),
+    check('fuel_price_positive', sql`${t.price}>0 and ${t.revision}>0`),
+  ],
+);
+
 export const importRunStatus = pgEnum('import_run_status', [
   'PENDING',
   'RUNNING',

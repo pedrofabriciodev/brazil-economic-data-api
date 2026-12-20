@@ -29,6 +29,10 @@ curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?view=closing&from=
 
 These queries return the latest stored bulletin, all bulletins for one date, and daily closing rates for an inclusive range. Buy and sell are decimal strings in BRL per USD. Quotation times retain the source's fractional seconds. Days without quotes return an empty list. Closing ranges support up to 3,660 days and default to 100 rows per page. Use `limit` (1–366) and pass `nextAfter` as `after` for the next page. Any query accepts `asOf` as an instant with offset or an inclusive UTC date to retrieve the revisions collected by that cutoff.
 
+### Import individual fuel prices locally
+
+After migrating PostgreSQL, run `npm run import:anp` to load the last five years of available ANP retail surveys. The importer reads official semester archives and newer monthly releases. It stores individual prices and their provenance in PostgreSQL. See the [ANP import guide](docs/local-development.md#anp-individual-fuel-price-import).
+
 ## Planned datasets
 
 | Source | Data planned for the MVP |
