@@ -1,4 +1,6 @@
 import express from 'express';
+import { catalogRoutes } from './modules/indicators/presentation/catalog-route.js';
+import type { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
 import { z } from 'zod';
 import { selicRoutes } from './modules/indicators/presentation/selic-route.js';
 import type { SelicReader } from './modules/indicators/application/read-selic.js';
@@ -8,6 +10,7 @@ import type { createPtaxReader } from './modules/exchange-rates/infrastructure/r
 export function createApp(
   readSelic?: SelicReader,
   readPtax?: ReturnType<typeof createPtaxReader>,
+  readCatalog?: ReturnType<typeof createCatalogReader>,
 ) {
   const app = express();
 
@@ -20,6 +23,7 @@ export function createApp(
   app.get('/health', (_request, response) => {
     response.status(200).json(healthResponseSchema.parse({ status: 'ok' }));
   });
+  app.use(catalogRoutes(readCatalog));
   app.use('/api/v1/indicators', selicRoutes(readSelic));
   app.get('/api/v1/exchange-rates/usd-brl', async (req, res) => {
     const parsed = ptaxFilters.safeParse(req.query);

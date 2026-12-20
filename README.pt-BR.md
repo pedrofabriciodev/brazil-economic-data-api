@@ -8,6 +8,8 @@ Projeto de API REST de código aberto para consultar dados econômicos oficiais 
 
 ### Consultar a Selic localmente
 
+`GET /api/v1/indicators` lista as séries cadastradas com definição, unidade, frequência, atribuição da fonte e filtros aceitos na consulta de observações. Um banco com as migrations aplicadas e sem séries cadastradas retorna `{"data":[]}`.
+
 Com os dados importados, execute `npm run dev` e use a porta exibida pelo servidor:
 
 ```powershell
