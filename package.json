@@ -55,7 +55,10 @@
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/supertest": "^7.2.1",
+    "@types/swagger-ui-dist": "^3.30.6",
     "@types/yauzl": "^3.4.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
@@ -67,6 +70,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.3.0",
     "cron-parser": "^5.11.0",
     "csv-parse": "^7.0.3",
     "drizzle-orm": "^0.45.4",
@@ -74,6 +78,7 @@
     "node-cron": "^4.6.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
+    "swagger-ui-dist": "^5.36.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "yauzl": "^3.4.0",
     "zod": "^4.6.7"

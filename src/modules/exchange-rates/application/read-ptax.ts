@@ -7,7 +7,10 @@ const day = z.iso
   .refine((d) => d >= firstRealDate);
 export const ptaxFilters = z
   .strictObject({
-    date: day.optional(),
+    date: day.optional().meta({
+      example: '2024-02-05',
+      description: 'Return quotes for one day.',
+    }),
     from: day.optional(),
     to: day.optional(),
     after: day.optional(),
@@ -32,3 +35,4 @@ export const ptaxFilters = z
     return !q.from && !q.to && !q.after && !q.limit;
   });
 export type PtaxQuery = z.output<typeof ptaxFilters>;
+export const ptaxPath = '/api/v1/exchange-rates/usd-brl';

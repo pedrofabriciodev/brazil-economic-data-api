@@ -4,7 +4,7 @@
 
 Projeto de API REST de código aberto para consultar dados econômicos oficiais do Brasil. A API permitirá consultar os valores mais recentes, explorar séries históricas e identificar a fonte de cada resultado.
 
-**Status: em desenvolvimento.** O servidor local oferece health check e consultas à Selic. Após aplicar as migrations, use `npm run import:ipca` para carregar o IPCA do IBGE e `npm run import:selic` para carregar as duas séries do Banco Central. O agendamento, as chaves de acesso, o Swagger UI e a publicação da API estão previstos para o MVP.
+**Status: em desenvolvimento.** Execute a API localmente com PostgreSQL e explore as rotas no Swagger UI em `/api/docs`. A coleta agendada e as chaves opcionais verificadas por e-mail já estão disponíveis para uso local. A publicação da API está prevista para o MVP.
 
 ### Consultar o IPCA mensal localmente
 
@@ -55,16 +55,16 @@ Após aplicar as migrations no PostgreSQL, execute `npm run import:anp` para car
 
 Consulte a [documentação das fontes](docs/data-sources.pt-BR.md) para conferir a cobertura e os identificadores das séries.
 
-## Como será o acesso à API
+## Acesso à API
 
 Os erros usam um objeto JSON com `error.code` e `error.message`. Use o status HTTP e o código para tratar falhas. Filtros inválidos retornam `400 INVALID_QUERY`, rotas desconhecidas retornam `404 NOT_FOUND`, conexões indisponíveis com o banco retornam `503 DATABASE_UNAVAILABLE` e erros inesperados retornam `500 INTERNAL_ERROR`.
 
 - **Dados atuais e históricos.** Consulte o último valor disponível por padrão ou selecione uma data ou um período de referência anterior. Quando disponível, `asOf` permite consultar os dados que a API já havia registrado até um instante escolhido, com base no momento em que cada coleta foi concluída com sucesso.
 - **Origem e atualização.** Os resultados indicarão a fonte, a unidade, o período de referência e a última atualização bem-sucedida. As consultas usarão dados armazenados, que permanecem disponíveis durante falhas nas fontes.
-- **JSON e documentação interativa.** Dados e erros serão retornados em JSON. O Swagger UI está previsto para `/api/docs` e permitirá explorar e testar as operações publicadas.
+- **JSON e documentação interativa.** Abra `http://127.0.0.1:3000/api/docs` para explorar o contrato OpenAPI 3.1 gerado e experimentar as operações públicas. Use **Authorize** para enviar uma chave opcional. As requisições interativas seguem as mesmas cotas dos outros clientes.
 - **Acesso gratuito com chave opcional.** O acesso anônimo e o acesso com chave oferecem os mesmos dados públicos. A chave é somente para leitura, exige verificação por e-mail e permite mais requisições.
 
-| Modalidade prevista | Requisições por minuto | Requisições por dia |
+| Modalidade | Requisições por minuto | Requisições por dia |
 | --- | ---: | ---: |
 | Anônima, por IP | 30 | 1.000 |
 | Com chave, por consumidor | 120 | 10.000 |

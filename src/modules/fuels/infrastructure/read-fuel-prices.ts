@@ -26,7 +26,7 @@ const cursor = z.object({
 const term = z.string().trim().min(1).max(100);
 export const fuelFilters = z
   .strictObject({
-    product: product.optional(),
+    product: product.optional().meta({ example: 'gasoline-c' }),
     cnpj: cnpj.optional(),
     name: term.optional(),
     brand: term.optional(),

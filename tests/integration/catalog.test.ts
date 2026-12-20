@@ -8,10 +8,7 @@ import {
 } from '../support/postgres.js';
 import { ensureIpcaCatalog } from '../../src/modules/indicators/infrastructure/repositories/ensure-ipca-catalog.js';
 import { createCatalogReader } from '../../src/modules/indicators/infrastructure/repositories/read-catalog.js';
-import {
-  catalogPath,
-  catalogOperation,
-} from '../../src/modules/indicators/presentation/catalog-route.js';
+import { catalogPath } from '../../src/modules/indicators/presentation/catalog-route.js';
 import { indicatorSeries } from '../../src/shared/database/schema.js';
 
 it('distinguishes an empty catalog from unavailable storage', async () => {
@@ -20,10 +17,6 @@ it('distinguishes an empty catalog from unavailable storage', async () => {
     .expect(200, { data: [] });
   const result = await request(createApp()).get(catalogPath).expect(503);
   expect(result.body.error.code).toBe('DATABASE_UNAVAILABLE');
-  expect(
-    catalogOperation.responses[200].content['application/json'].schema
-      .properties,
-  ).toHaveProperty('data');
 });
 const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(

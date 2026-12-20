@@ -3,6 +3,7 @@ import {
   databaseUnavailable,
 } from '../../../shared/http/api-errors.js';
 import { Router } from 'express';
+import { fuelStatisticsResponse } from '../../../shared/http/public-responses.js';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { createDatabase } from '../../../shared/database/client.js';
@@ -13,12 +14,14 @@ import {
 
 const date = z.iso.date().refine((value) => !value.startsWith('0000'));
 const label = z.string().trim().min(1).max(100).transform(statisticLabel);
-const filters = z
+export const fuelStatisticsFilters = z
   .strictObject({
-    frequency: z.enum(['weekly', 'monthly']),
-    level: z.enum(['country', 'region', 'state', 'municipality']),
-    from: date,
-    to: date,
+    frequency: z.enum(['weekly', 'monthly']).meta({ example: 'monthly' }),
+    level: z
+      .enum(['country', 'region', 'state', 'municipality'])
+      .meta({ example: 'state' }),
+    from: date.meta({ example: '2024-01-01' }),
+    to: date.meta({ example: '2024-12-31' }),
     location: label.optional(),
     state: label.optional(),
     product: label.optional(),
@@ -40,12 +43,13 @@ const filters = z
       Date.parse(q.to) - Date.parse(q.from) <= 3659 * 86400000,
   );
 
+export const fuelStatisticsPath = '/api/v1/fuels/statistics';
 export function fuelStatisticsRoutes(
   db?: Pick<ReturnType<typeof createDatabase>['db'], 'execute'>,
 ) {
   const router = Router();
-  router.get('/api/v1/fuels/statistics', async (req, res) => {
-    const parsed = filters.safeParse(req.query);
+  router.get(fuelStatisticsPath, async (req, res) => {
+    const parsed = fuelStatisticsFilters.safeParse(req.query);
     if (!parsed.success) {
       throw new ApiError(
         'INVALID_QUERY',
@@ -65,17 +69,19 @@ export function fuelStatisticsRoutes(
         ${q.state ? sql`and state=${q.state}` : sql``}
         ${q.product ? sql`and product=${q.product}` : sql``}
         order by period_start,state,location,product,unit limit ${limit + 1} offset ${offset}`);
-    res.json({
-      frequency: q.frequency,
-      level: q.level,
-      source: 'ANP / LPC',
-      sourceUrl: statisticsCatalog,
-      data: result.rows.slice(0, limit),
-      nextOffset:
-        result.rows.length > limit && offset + limit <= 99999
-          ? offset + limit
-          : null,
-    });
+    res.json(
+      fuelStatisticsResponse.parse({
+        frequency: q.frequency,
+        level: q.level,
+        source: 'ANP / LPC',
+        sourceUrl: statisticsCatalog,
+        data: result.rows.slice(0, limit),
+        nextOffset:
+          result.rows.length > limit && offset + limit <= 99999
+            ? offset + limit
+            : null,
+      }),
+    );
   });
   return router;
 }

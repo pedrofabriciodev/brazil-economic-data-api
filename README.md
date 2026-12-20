@@ -4,7 +4,7 @@
 
 An open-source REST API project for exploring official Brazilian economic data. The planned API will let applications retrieve the latest available values, query historical periods, and trace each result to its source.
 
-**Status: in development.** The local server provides a health check and read-only Selic queries. You can [import national monthly IPCA](docs/local-development.md#monthly-ipca-import) and [both BCB Selic series](docs/local-development.md#selic-import-and-http-queries) into PostgreSQL. Scheduled imports, API key registration, Swagger UI and a public deployment are planned for the MVP.
+**Status: in development.** Run the API locally with PostgreSQL and explore its endpoints in Swagger UI at `/api/docs`. Scheduled imports and optional email-verified API keys are available for local use. Public deployment is planned for the MVP.
 
 ### Query monthly IPCA locally
 
@@ -55,16 +55,16 @@ After migrating PostgreSQL, run `npm run import:anp` to load the last five years
 
 See [Data sources](docs/data-sources.md) for series identifiers, coverage, and source details.
 
-## Planned API access
+## API access
 
 Errors use a JSON object with `error.code` and `error.message`. Use the HTTP status and code to handle failures. Invalid filters return `400 INVALID_QUERY`, unknown routes return `404 NOT_FOUND`, unavailable database connections return `503 DATABASE_UNAVAILABLE`, and unexpected errors return `500 INTERNAL_ERROR`.
 
 - **Current and historical data.** Use the latest available value by default or select an earlier reference date or period. Where supported, `asOf` selects what the API had recorded by a given cutoff based on successful collection time.
 - **Source and freshness.** Results will identify the source, unit, reference period, and last successful update. Queries will use stored data so existing records remain available during a source outage.
-- **JSON and interactive documentation.** Data and errors will use JSON. The planned Swagger UI at `/api/docs` will let consumers explore and try the published operations.
+- **JSON and interactive documentation.** Open `http://127.0.0.1:3000/api/docs` to explore the generated OpenAPI 3.1 contract and try public operations. Use **Authorize** to send an optional API key. Interactive requests use the same quotas as other clients.
 - **Free access with optional API keys.** Anonymous and verified consumers will access the same public data. Email-verified, read-only API keys will provide higher request limits.
 
-| Planned access mode | Requests per minute | Requests per day |
+| Access mode | Requests per minute | Requests per day |
 | --- | ---: | ---: |
 | Anonymous, per IP | 30 | 1,000 |
 | With an API key, per consumer | 120 | 10,000 |
