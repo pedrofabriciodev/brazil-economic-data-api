@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { runImportJob } from '../modules/imports/run-import-job.js';
 import { currentSelicDate } from '../modules/indicators/application/selic-series.js';
 import { z } from 'zod';
 import { importSelic } from '../modules/indicators/infrastructure/import-bcb-selic.js';
@@ -24,18 +25,20 @@ const overlapDays = z.coerce
   .max(3650)
   .parse(values['overlap-days'] ?? 30);
 if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required.');
-const { db, close } = createDatabase(process.env.DATABASE_URL);
+const database = createDatabase(process.env.DATABASE_URL);
 try {
   for (const series of selected
     ? [selected]
     : (['selic-target', 'selic-effective'] as const)) {
     console.log(
-      await importSelic(db, series, end, {
-        overlapDays,
-        reconcile: values.reconcile ?? false,
-      }),
+      await runImportJob(database, series, 'manual', (db) =>
+        importSelic(db, series, end, {
+          overlapDays,
+          reconcile: values.reconcile ?? false,
+        }),
+      ),
     );
   }
 } finally {
-  await close();
+  await database.close();
 }
