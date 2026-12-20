@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { sql } from 'drizzle-orm';
 import { expect, it, vi } from 'vitest';
 import { createLogger } from '../../src/shared/logging/logger.js';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import { runImportJob } from '../../src/modules/imports/run-import-job.js';
 import { importRuns } from '../../src/shared/database/schema.js';
 import request from 'supertest';
@@ -14,19 +15,8 @@ const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
   'records competing attempts and releases the session lock after success and failure',
   async () => {
-    const target = new URL(url!);
-    if (target.pathname !== '/brazil_economic_data_test')
-      throw new Error('Expected isolated test database.');
-    const schema = 'import_lock_' + randomUUID().replaceAll('-', '');
-    const admin = createDatabase(url!);
-    target.searchParams.set('options', '-c search_path=' + schema);
-    const database = createDatabase(target.href);
+    const database = await openIntegrationDatabase();
     try {
-      await admin.db.execute(sql.raw('create schema ' + schema));
-      const ddl = await readFile('drizzle/0000_initial_schema.sql', 'utf8');
-      await database.db.execute(
-        sql.raw(ddl.replaceAll('"public".', '"' + schema + '".')),
-      );
       const entered = Promise.withResolvers<void>();
       const release = Promise.withResolvers<void>();
       const run = runImportJob(database, 'ipca', 'scheduled', async () => {
@@ -146,14 +136,7 @@ it.skipIf(!url)(
         .expect(404);
     } finally {
       await database.close();
-      try {
-        await admin.db.execute(
-          sql.raw('drop schema if exists ' + schema + ' cascade'),
-        );
-      } finally {
-        await admin.close();
-      }
     }
   },
-  15000,
+  integrationTimeoutMs,
 );

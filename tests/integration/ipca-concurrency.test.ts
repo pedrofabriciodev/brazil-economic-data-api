@@ -1,8 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { sql } from 'drizzle-orm';
 import { expect, it } from 'vitest';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import { ensureIpcaCatalog } from '../../src/modules/indicators/infrastructure/repositories/ensure-ipca-catalog.js';
 import { createIpcaImportRun } from '../../src/modules/indicators/infrastructure/repositories/create-ipca-import-run.js';
 import { startIpcaImportRun } from '../../src/modules/indicators/infrastructure/repositories/start-ipca-import-run.js';
@@ -16,19 +16,8 @@ const url = process.env.TEST_DATABASE_URL;
 it.skipIf(!url)(
   'serializes concurrent first publications and an identical replay',
   async () => {
-    const target = new URL(url!);
-    if (target.pathname !== '/brazil_economic_data_test')
-      throw new Error('Expected isolated test database.');
-    const schema = 'ipca_test_' + randomUUID().replaceAll('-', '');
-    const admin = createDatabase(url!);
-    target.searchParams.set('options', '-c search_path=' + schema);
-    const { db, close } = createDatabase(target.href);
+    const { db, close } = await openIntegrationDatabase();
     try {
-      await admin.db.execute(sql.raw('create schema ' + schema));
-      const ddl = await readFile('drizzle/0000_initial_schema.sql', 'utf8');
-      await db.execute(
-        sql.raw(ddl.replaceAll('"public".', '"' + schema + '".')),
-      );
       await ensureIpcaCatalog(db);
       async function start() {
         const id = await createIpcaImportRun(db);
@@ -67,13 +56,7 @@ it.skipIf(!url)(
       ).toEqual([{ revision: 1, value: '0.42' }]);
     } finally {
       await close();
-      try {
-        await admin.db.execute(
-          sql.raw('drop schema if exists ' + schema + ' cascade'),
-        );
-      } finally {
-        await admin.close();
-      }
     }
   },
+  integrationTimeoutMs,
 );

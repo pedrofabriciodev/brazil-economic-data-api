@@ -22,6 +22,7 @@
     "lint": "eslint src --max-warnings=0",
     "test": "vitest run",
     "test:unit": "vitest run --dir src",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "format:check": "prettier --check \"src/**/*.ts\" eslint.config.js",
     "db:check": "node --env-file-if-exists=.env --import tsx src/shared/database/smoke.ts",
     "db:generate": "drizzle-kit generate",

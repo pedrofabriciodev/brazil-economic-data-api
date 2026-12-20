@@ -1,8 +1,11 @@
-import { eq, sql } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import { expect, it } from 'vitest';
 import { createApp } from '../../src/app.js';
-import { createDatabase } from '../../src/shared/database/client.js';
+import {
+  integrationTimeoutMs,
+  openIntegrationDatabase,
+} from '../support/postgres.js';
 import {
   importCheckpoints,
   importRuns,
@@ -26,18 +29,10 @@ const testUrl = process.env.TEST_DATABASE_URL;
 it.skipIf(!testUrl)(
   'serves persisted Selic history and keeps successful revisions across imports and failures',
   async () => {
-    if (!testUrl || new URL(testUrl).pathname !== '/brazil_economic_data_test')
-      throw new Error('Use the isolated test database.');
-    const { db, close } = createDatabase(testUrl);
+    const { db, close } = await openIntegrationDatabase();
     const rollback = new Error('End of test');
     try {
       await db.transaction(async (tx) => {
-        await tx
-          .delete(importCheckpoints)
-          .where(eq(importCheckpoints.sourceCode, 'bcb-sgs'));
-        await tx.execute(
-          sql`delete from observation_revisions r using observations o where r.observation_id=o.id and o.series_code in ('selic-target','selic-effective')`,
-        );
         let value = '11.25';
         let outage = false;
         const fetchFixture: typeof fetch = async (input) => {
@@ -187,4 +182,5 @@ it.skipIf(!testUrl)(
       await close();
     }
   },
+  integrationTimeoutMs,
 );
