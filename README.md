@@ -17,6 +17,18 @@ curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-effective/observations?f
 
 The first query returns the latest stored target. The second returns effective rates published within the inclusive date range. Values are decimal strings in percent per year. See the [query parameters](docs/local-development.md#selic-import-and-http-queries) for pagination and revision cutoffs.
 
+### Query USD/BRL PTAX locally
+
+After applying migrations, run `npm run import:ptax`. The first import starts on July 1, 1994. Later runs revisit 30 calendar days by default. Use `-- --end 2024-02-05` to stop at a specific date, `-- --overlap-days 60` to change the overlap or `-- --reconcile` to recheck the entire history.
+
+```powershell
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl"
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?date=2024-02-05"
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?view=closing&from=2024-02-01&to=2024-02-29"
+```
+
+These queries return the latest stored bulletin, all bulletins for one date, and daily closing rates for an inclusive range. Buy and sell are decimal strings in BRL per USD. Quotation times retain the source's fractional seconds. Days without quotes return an empty list. Closing ranges support up to 3,660 days and default to 100 rows per page. Use `limit` (1–366) and pass `nextAfter` as `after` for the next page. Any query accepts `asOf` as an instant with offset or an inclusive UTC date to retrieve the revisions collected by that cutoff.
+
 ## Planned datasets
 
 | Source | Data planned for the MVP |

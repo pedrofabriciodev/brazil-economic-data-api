@@ -17,6 +17,18 @@ curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-effective/observations?f
 
 A primeira consulta traz a última meta disponível. A segunda retorna as taxas efetivas publicadas no período, com datas inclusivas e valores em texto decimal (% ao ano). Para percorrer o histórico, use `limit` e passe `nextAfter` como `after` na página seguinte. Use `asOf` para consultar revisões disponíveis até a data ou o instante escolhido. [Guia de execução](docs/local-development.md#selic-import-and-http-queries)
 
+### Consultar o dólar PTAX localmente
+
+Após aplicar as migrations, execute `npm run import:ptax`. A primeira coleta começa em 1º de julho de 1994. As seguintes revisitam 30 dias corridos por padrão. Use `-- --end 2024-02-05` para definir a data final, `-- --overlap-days 60` para alterar a janela ou `-- --reconcile` para conferir todo o histórico.
+
+```powershell
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl"
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?date=2024-02-05"
+curl.exe "http://127.0.0.1:3000/api/v1/exchange-rates/usd-brl?view=closing&from=2024-02-01&to=2024-02-29"
+```
+
+As consultas retornam o último boletim persistido, todos os boletins da data e os fechamentos no intervalo inclusivo. Compra e venda são valores decimais em texto, em reais por dólar. O horário mantém as frações de segundo da fonte. Dias sem cotação retornam uma lista vazia. A consulta de fechamentos aceita até 3.660 dias e retorna 100 registros por página por padrão. Use `limit` (1 a 366) e passe `nextAfter` como `after` na próxima página. Em qualquer consulta, `asOf` aceita um instante com fuso ou uma data inclusiva em UTC para recuperar as revisões coletadas até aquele momento.
+
 ## Dados previstos para o MVP
 
 | Fonte | Dados |

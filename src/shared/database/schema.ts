@@ -190,3 +190,37 @@ export const observationRevisions = pgTable(
     ),
   ],
 );
+
+// The BCB source timestamp has no offset. Keep its original precision and label.
+export const ptaxQuoteRevisions = pgTable(
+  'ptax_quote_revisions',
+  {
+    timeKey: text('time_key').notNull(),
+    typeKey: text('type_key').notNull(),
+    revision: integer('revision').notNull(),
+    quotedAt: text('quoted_at').notNull(),
+    bulletinType: text('bulletin_type').notNull(),
+    buy: numeric('buy').notNull(),
+    sell: numeric('sell').notNull(),
+    collectedAt: timestamp('collected_at', {
+      withTimezone: true,
+      mode: 'string',
+    }).notNull(),
+    importRunId: uuid('import_run_id')
+      .notNull()
+      .references(() => importRuns.id),
+  },
+  (t) => [
+    primaryKey({ columns: [t.timeKey, t.typeKey, t.revision] }),
+    check(
+      'ptax_valid_quote',
+      sql`${t.revision}>0 and ${t.buy}>0 and ${t.sell}>0 and ${t.timeKey}>='1994-07-01'`,
+    ),
+    index('ptax_quote_visibility_idx').on(
+      t.timeKey,
+      t.typeKey,
+      t.collectedAt.desc(),
+      t.revision.desc(),
+    ),
+  ],
+);

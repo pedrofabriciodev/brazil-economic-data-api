@@ -1,4 +1,5 @@
 import { createApp } from './app.js';
+import { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
 import { createDatabase } from './shared/database/client.js';
 import { createSelicReader } from './modules/indicators/infrastructure/repositories/read-selic.js';
 import { env } from './config/env.js';
@@ -6,7 +7,10 @@ import { env } from './config/env.js';
 const database = process.env.DATABASE_URL
   ? createDatabase(process.env.DATABASE_URL)
   : undefined;
-const app = createApp(database && createSelicReader(database.db));
+const app = createApp(
+  database && createSelicReader(database.db),
+  database && createPtaxReader(database.db),
+);
 const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
     `Brazil Economic Data API listening at http://${env.HOST}:${env.PORT}`,
