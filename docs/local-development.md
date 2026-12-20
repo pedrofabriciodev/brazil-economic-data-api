@@ -37,6 +37,8 @@ Copy-Item -LiteralPath .env.example -Destination .env
 
 Keep local credentials in the ignored `.env` file. The HTTP server and the database services can run independently at this stage.
 
+Open Swagger UI at `http://127.0.0.1:3000/api/docs` after starting the server. Apply migrations first if the server is connected to PostgreSQL. The server generates OpenAPI 3.1 from the public Zod schemas and operation metadata, then embeds it in the Swagger UI page. Try requests anonymously or authorize an optional `X-API-Key`. The UI calls the same endpoints as programmatic clients, with the same access and rate limits.
+
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Run the TypeScript server and restart it after changes |

@@ -14,14 +14,21 @@ import { fuelPriceRoutes } from './modules/fuels/presentation/fuel-prices-route.
 import type { createFuelPriceReader } from './modules/fuels/infrastructure/read-fuel-prices.js';
 import { catalogRoutes } from './modules/indicators/presentation/catalog-route.js';
 import type { createCatalogReader } from './modules/indicators/infrastructure/repositories/read-catalog.js';
-import { z } from 'zod';
+import {
+  healthResponse,
+  ptaxResponse,
+} from './shared/http/public-responses.js';
+import { swaggerRouter } from './shared/http/swagger-router.js';
 import { selicRoutes } from './modules/indicators/presentation/selic-route.js';
 import type {
   SelicReader,
   IndicatorReader,
 } from './modules/indicators/application/read-selic.js';
 
-import { ptaxFilters } from './modules/exchange-rates/application/read-ptax.js';
+import {
+  ptaxFilters,
+  ptaxPath,
+} from './modules/exchange-rates/application/read-ptax.js';
 import type { createPtaxReader } from './modules/exchange-rates/infrastructure/read-ptax.js';
 export function createApp(
   readSelic?: SelicReader,
@@ -40,19 +47,16 @@ export function createApp(
 
   app.use(express.json());
   app.use(accessRoutes(access));
+  app.use(swaggerRouter);
   app.use(fuelPriceRoutes(readFuelPrices));
   app.use(fuelStatisticsRoutes(statisticsDb));
 
-  const healthResponseSchema = z.object({
-    status: z.literal('ok'),
-  });
-
   app.get('/health', (_request, response) => {
-    response.status(200).json(healthResponseSchema.parse({ status: 'ok' }));
+    response.status(200).json(healthResponse.parse({ status: 'ok' }));
   });
   app.use(catalogRoutes(readCatalog));
   app.use('/api/v1/indicators', selicRoutes(readSelic, readIpca));
-  app.get('/api/v1/exchange-rates/usd-brl', async (req, res) => {
+  app.get(ptaxPath, async (req, res) => {
     const parsed = ptaxFilters.safeParse(req.query);
     if (!parsed.success) {
       throw new ApiError(
@@ -61,13 +65,15 @@ export function createApp(
       );
     }
     if (!readPtax) throw databaseUnavailable();
-    res.json({
-      pair: 'USD/BRL',
-      unit: 'BRL per USD',
-      source: 'Banco Central do Brasil (PTAX)',
-      license: 'https://opendatacommons.org/licenses/odbl/1-0/',
-      ...(await readPtax(parsed.data)),
-    });
+    res.json(
+      ptaxResponse.parse({
+        pair: 'USD/BRL',
+        unit: 'BRL per USD',
+        source: 'Banco Central do Brasil (PTAX)',
+        license: 'https://opendatacommons.org/licenses/odbl/1-0/',
+        ...(await readPtax(parsed.data)),
+      }),
+    );
   });
   app.use(() => {
     throw new ApiError(

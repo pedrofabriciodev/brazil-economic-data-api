@@ -1,12 +1,9 @@
-import {
-  apiErrorSchema,
-  databaseUnavailable,
-} from '../../../shared/http/api-errors.js';
+import { databaseUnavailable } from '../../../shared/http/api-errors.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { createCatalogReader } from '../infrastructure/repositories/read-catalog.js';
 
-const response = z.object({
+export const catalogResponse = z.object({
   data: z.array(
     z.object({
       code: z.string(),
@@ -26,30 +23,12 @@ const response = z.object({
     }),
   ),
 });
-function jsonResponse(description: string, schema: z.ZodType) {
-  return {
-    description,
-    content: { 'application/json': { schema: z.toJSONSchema(schema) } },
-  };
-}
 export const catalogPath = '/api/v1/indicators';
-export const catalogOperation = {
-  operationId: 'listIndicators',
-  summary: 'List registered indicator series',
-  responses: {
-    200: jsonResponse(
-      'Persisted indicator catalog ordered by series code.',
-      response,
-    ),
-    503: jsonResponse('Catalog storage unavailable.', apiErrorSchema),
-    500: jsonResponse('Unexpected server failure.', apiErrorSchema),
-  },
-};
 export function catalogRoutes(read?: ReturnType<typeof createCatalogReader>) {
   const router = Router();
   router.get(catalogPath, async (_req, res) => {
     if (!read) throw databaseUnavailable();
-    res.json(response.parse({ data: await read() }));
+    res.json(catalogResponse.parse({ data: await read() }));
   });
   return router;
 }

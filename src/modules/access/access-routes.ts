@@ -3,6 +3,10 @@ import { currentLogger } from '../../shared/logging/logger.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../../shared/http/api-errors.js';
+import {
+  verificationRedeemedResponse,
+  verificationRequestedResponse,
+} from '../../shared/http/public-responses.js';
 import type { createApiKeys, createApiKeyVerifier } from './api-keys.js';
 import { abuseQuotas, enforceQuota, type AccessLimits } from './rate-limits.js';
 
@@ -11,7 +15,7 @@ export interface AccessDependencies {
   verify?: ReturnType<typeof createApiKeyVerifier>;
   limits?: AccessLimits;
 }
-const requestSchema = z.strictObject({
+export const verificationRequest = z.strictObject({
   email: z
     .string()
     .trim()
@@ -20,9 +24,11 @@ const requestSchema = z.strictObject({
     .transform((value) => value.toLowerCase()),
   action: z.enum(['issue', 'rotate', 'revoke']),
 });
-const tokenSchema = z.strictObject({
+export const verificationToken = z.strictObject({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
+export const verificationRequestPath = '/api/v1/access/requests';
+export const verificationRedeemPath = '/api/v1/access/redeem';
 export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
   const router = Router();
   router.use(['/api/v1', '/api/docs'], async (req, res, next) => {
@@ -63,14 +69,14 @@ export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
     });
     next();
   });
-  router.post('/api/v1/access/requests', async (req, res) => {
+  router.post(verificationRequestPath, async (req, res) => {
     await enforceQuota(
       limits,
       'verification-ip',
       req.ip ?? req.socket.remoteAddress ?? 'unknown',
       abuseQuotas.verificationIp,
     );
-    const input = requestSchema.safeParse(req.body);
+    const input = verificationRequest.safeParse(req.body);
     if (!input.success)
       throw new ApiError(
         'INVALID_BODY',
@@ -92,21 +98,23 @@ export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
       action: input.data.action,
       emailQuotaReached: Boolean(retry),
     });
-    res.status(202).json({
-      data: {
-        message:
-          'If the request can be processed, a verification email will be sent.',
-      },
-    });
+    res.status(202).json(
+      verificationRequestedResponse.parse({
+        data: {
+          message:
+            'If the request can be processed, a verification email will be sent.',
+        },
+      }),
+    );
   });
-  router.post('/api/v1/access/redeem', async (req, res) => {
+  router.post(verificationRedeemPath, async (req, res) => {
     await enforceQuota(
       limits,
       'redemption',
       req.ip ?? req.socket.remoteAddress ?? 'unknown',
       abuseQuotas.redemption,
     );
-    const input = tokenSchema.safeParse(req.body);
+    const input = verificationToken.safeParse(req.body);
     if (!input.success)
       throw new ApiError('INVALID_BODY', 'Provide the verification token.');
     if (!keys)
@@ -124,7 +132,7 @@ export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
       event: 'access.key_changed',
       action: result.action,
     });
-    res.json({ data: result });
+    res.json(verificationRedeemedResponse.parse({ data: result }));
   });
   router.get('/api/v1/access/verify', (_req, res) => {
     if (!keys)
