@@ -105,6 +105,8 @@ The command defaults to the local Compose test connection shown above. Each data
 
 To run unit and integration tests together, set `TEST_DATABASE_URL` and run `npm test`. The dedicated integration command always runs the PostgreSQL tests and reports a connection failure if the test service is unavailable.
 
+To exercise provider outage and recovery scenarios, run `npm run test:integration -- provider-outage selic ptax anp-import`. The fixtures simulate IBGE throttling and timeouts, BCB downtime and invalid ANP survey rows. The scenarios compare persisted HTTP results before and after failures and verify that recovery only publishes validated observations.
+
 ## Selic import and HTTP queries
 
 Use the same migrated local PostgreSQL database and `DATABASE_URL` for the importer and HTTP server. Data and definitions come from Banco Central do Brasil, [SGS 432](https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom) and [SGS 1178](https://dadosabertos.bcb.gov.br/dataset/1178-taxa-de-juros---selic-anualizada-base-252), licensed under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
