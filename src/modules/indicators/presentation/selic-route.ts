@@ -1,3 +1,7 @@
+import {
+  ApiError,
+  databaseUnavailable,
+} from '../../../shared/http/api-errors.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { selicSeries } from '../application/selic-series.js';
@@ -35,13 +39,7 @@ export function selicRoutes(read?: SelicReader, readIpca?: IndicatorReader) {
       series !== 'selic-effective' &&
       series !== 'ipca-monthly'
     ) {
-      res.status(404).json({
-        error: {
-          code: 'UNKNOWN_SERIES',
-          message: 'Unknown indicator series.',
-        },
-      });
-      return;
+      throw new ApiError('UNKNOWN_SERIES', 'Unknown indicator series.');
     }
     const parsed = filters.safeParse(req.query);
     const monthAligned =
@@ -50,48 +48,35 @@ export function selicRoutes(read?: SelicReader, readIpca?: IndicatorReader) {
         (date) => !date || date.endsWith('-01'),
       );
     if (!parsed.success || (series === 'ipca-monthly' && !monthAligned)) {
-      res.status(400).json({
-        error: {
-          code: 'INVALID_QUERY',
-          message:
-            series === 'ipca-monthly'
-              ? 'Use first-of-month from/to dates (up to 3660 days), optional first-of-month after, limit (1–366) and asOf.'
-              : 'Use inclusive from/to dates (up to 3660 days), optional after, limit (1–366) and asOf.',
-        },
+      throw new ApiError(
+        'INVALID_QUERY',
+        series === 'ipca-monthly'
+          ? 'Use first-of-month from/to dates (up to 3660 days), optional first-of-month after, limit (1–366) and asOf.'
+          : 'Use inclusive from/to dates (up to 3660 days), optional after, limit (1–366) and asOf.',
+      );
+    }
+    if (series === 'ipca-monthly') {
+      if (!readIpca) throw databaseUnavailable();
+      res.json({
+        series,
+        unit: '%',
+        source: 'IBGE (SIDRA)',
+        sourceTable: 1737,
+        sourceVariable: 63,
+        ...(await readIpca(series, parsed.data)),
       });
       return;
     }
-    try {
-      if (series === 'ipca-monthly') {
-        if (!readIpca) throw new Error('Database not configured.');
-        res.json({
-          series,
-          unit: '%',
-          source: 'IBGE (SIDRA)',
-          sourceTable: 1737,
-          sourceVariable: 63,
-          ...(await readIpca(series, parsed.data)),
-        });
-        return;
-      }
-      if (!read) throw new Error('Database not configured.');
-      const result = await read(series, parsed.data);
-      res.json({
-        series,
-        unit: '% per year',
-        source: 'Banco Central do Brasil (SGS)',
-        sourceSeries: selicSeries[series].id,
-        license: 'https://opendatacommons.org/licenses/odbl/1-0/',
-        ...result,
-      });
-    } catch {
-      res.status(503).json({
-        error: {
-          code: 'DATABASE_UNAVAILABLE',
-          message: 'Stored observations are currently unavailable.',
-        },
-      });
-    }
+    if (!read) throw databaseUnavailable();
+    const result = await read(series, parsed.data);
+    res.json({
+      series,
+      unit: '% per year',
+      source: 'Banco Central do Brasil (SGS)',
+      sourceSeries: selicSeries[series].id,
+      license: 'https://opendatacommons.org/licenses/odbl/1-0/',
+      ...result,
+    });
   });
   return router;
 }

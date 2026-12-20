@@ -1,3 +1,8 @@
+import {
+  ApiError,
+  databaseUnavailable,
+  handleApiError,
+} from './shared/http/api-errors.js';
 import express from 'express';
 import { fuelStatisticsRoutes } from './modules/fuels/presentation/fuel-statistics-route.js';
 import { fuelPriceRoutes } from './modules/fuels/presentation/fuel-prices-route.js';
@@ -39,33 +44,27 @@ export function createApp(
   app.get('/api/v1/exchange-rates/usd-brl', async (req, res) => {
     const parsed = ptaxFilters.safeParse(req.query);
     if (!parsed.success) {
-      res.status(400).json({
-        error: {
-          code: 'INVALID_QUERY',
-          message:
-            'Use date or an inclusive closing range with from and to. See the PTAX query guide.',
-        },
-      });
-      return;
+      throw new ApiError(
+        'INVALID_QUERY',
+        'Use date or an inclusive closing range with from and to. See the PTAX query guide.',
+      );
     }
-    try {
-      if (!readPtax) throw new Error('Database not configured.');
-      res.json({
-        pair: 'USD/BRL',
-        unit: 'BRL per USD',
-        source: 'Banco Central do Brasil (PTAX)',
-        license: 'https://opendatacommons.org/licenses/odbl/1-0/',
-        ...(await readPtax(parsed.data)),
-      });
-    } catch {
-      res.status(503).json({
-        error: {
-          code: 'DATABASE_UNAVAILABLE',
-          message: 'Stored quotations are currently unavailable.',
-        },
-      });
-    }
+    if (!readPtax) throw databaseUnavailable();
+    res.json({
+      pair: 'USD/BRL',
+      unit: 'BRL per USD',
+      source: 'Banco Central do Brasil (PTAX)',
+      license: 'https://opendatacommons.org/licenses/odbl/1-0/',
+      ...(await readPtax(parsed.data)),
+    });
   });
+  app.use(() => {
+    throw new ApiError(
+      'NOT_FOUND',
+      'Check the request method and endpoint path.',
+    );
+  });
+  app.use(handleApiError);
   return app;
 }
 

@@ -57,6 +57,8 @@ Consulte a [documentação das fontes](docs/data-sources.pt-BR.md) para conferir
 
 ## Como será o acesso à API
 
+Os erros usam um objeto JSON com `error.code` e `error.message`. Use o status HTTP e o código para tratar falhas. Filtros inválidos retornam `400 INVALID_QUERY`, rotas desconhecidas retornam `404 NOT_FOUND`, conexões indisponíveis com o banco retornam `503 DATABASE_UNAVAILABLE` e erros inesperados retornam `500 INTERNAL_ERROR`.
+
 - **Dados atuais e históricos.** Consulte o último valor disponível por padrão ou selecione uma data ou um período de referência anterior. Quando disponível, `asOf` permite consultar os dados que a API já havia registrado até um instante escolhido, com base no momento em que cada coleta foi concluída com sucesso.
 - **Origem e atualização.** Os resultados indicarão a fonte, a unidade, o período de referência e a última atualização bem-sucedida. As consultas usarão dados armazenados, que permanecem disponíveis durante falhas nas fontes.
 - **JSON e documentação interativa.** Dados e erros serão retornados em JSON. O Swagger UI está previsto para `/api/docs` e permitirá explorar e testar as operações publicadas.
