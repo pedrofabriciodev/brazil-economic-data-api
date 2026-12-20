@@ -3,10 +3,12 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../../shared/http/api-errors.js';
 import type { createApiKeys, createApiKeyVerifier } from './api-keys.js';
+import { abuseQuotas, enforceQuota, type AccessLimits } from './rate-limits.js';
 
 export interface AccessDependencies {
   keys?: ReturnType<typeof createApiKeys>;
   verify?: ReturnType<typeof createApiKeyVerifier>;
+  limits?: AccessLimits;
 }
 const requestSchema = z.strictObject({
   email: z
@@ -20,20 +22,35 @@ const requestSchema = z.strictObject({
 const tokenSchema = z.strictObject({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
-export function accessRoutes({ keys, verify }: AccessDependencies) {
+export function accessRoutes({ keys, verify, limits }: AccessDependencies) {
   const router = Router();
-  router.use('/api/v1', async (req, res, next) => {
+  router.use(['/api/v1', '/api/docs'], async (req, res, next) => {
     const key = req.get('X-API-Key');
+    const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
     if (key !== undefined) {
       const consumer = /^beda_[A-Za-z0-9_-]{43}$/.test(key)
         ? await verify?.(key)
         : undefined;
-      if (!consumer)
+      if (!consumer) {
+        await enforceQuota(limits, 'invalid', ip, abuseQuotas.invalid);
         throw new ApiError(
           'INVALID_API_KEY',
           'Supply a valid API key or omit the X-API-Key header.',
         );
+      }
       res.locals.consumerId = consumer;
+    }
+    if (
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      !/^\/access(?:\/|$)/i.test(req.path)
+    ) {
+      const consumer: string | undefined = res.locals.consumerId;
+      await enforceQuota(
+        limits,
+        consumer ? 'authenticated' : 'anonymous',
+        consumer ?? ip,
+        consumer ? limits?.authenticated : limits?.anonymous,
+      );
     }
     next();
   });
@@ -46,6 +63,12 @@ export function accessRoutes({ keys, verify }: AccessDependencies) {
     next();
   });
   router.post('/api/v1/access/requests', async (req, res) => {
+    await enforceQuota(
+      limits,
+      'verification-ip',
+      req.ip ?? req.socket.remoteAddress ?? 'unknown',
+      abuseQuotas.verificationIp,
+    );
     const input = requestSchema.safeParse(req.body);
     if (!input.success)
       throw new ApiError(
@@ -57,7 +80,12 @@ export function accessRoutes({ keys, verify }: AccessDependencies) {
         'ACCESS_UNAVAILABLE',
         'API key management is currently unavailable.',
       );
-    await keys.request(input.data.email, input.data.action);
+    const retry = await limits?.consume(
+      'verification-email',
+      input.data.email,
+      abuseQuotas.verificationEmail,
+    );
+    if (!retry) await keys.request(input.data.email, input.data.action);
     res.status(202).json({
       data: {
         message:
@@ -66,6 +94,12 @@ export function accessRoutes({ keys, verify }: AccessDependencies) {
     });
   });
   router.post('/api/v1/access/redeem', async (req, res) => {
+    await enforceQuota(
+      limits,
+      'redemption',
+      req.ip ?? req.socket.remoteAddress ?? 'unknown',
+      abuseQuotas.redemption,
+    );
     const input = tokenSchema.safeParse(req.body);
     if (!input.success)
       throw new ApiError('INVALID_BODY', 'Provide the verification token.');

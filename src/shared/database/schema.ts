@@ -31,6 +31,18 @@ export const apiConsumers = pgTable('api_consumers', {
   keyDigest: text('key_digest').unique(),
 });
 
+export const apiRateCounters = pgTable(
+  'api_rate_counters',
+  {
+    bucket: text('bucket').primaryKey(),
+    minuteWindow: integer('minute_window').notNull(),
+    dayWindow: integer('day_window').notNull(),
+    minuteCount: integer('minute_count').notNull(),
+    dayCount: integer('day_count').notNull(),
+  },
+  (t) => [index('api_rate_counters_day_idx').on(t.dayWindow)],
+);
+
 export const apiKeyChallenges = pgTable(
   'api_key_challenges',
   {
