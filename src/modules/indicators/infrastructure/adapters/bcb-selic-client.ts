@@ -1,3 +1,7 @@
+import {
+  decimalText,
+  brazilianDate,
+} from '../../../../shared/data/provider-formats.js';
 import { z } from 'zod';
 
 import {
@@ -7,12 +11,8 @@ import {
 
 const rowsSchema = z.array(
   z.object({
-    data: z
-      .string()
-      .regex(/^\d{2}\/\d{2}\/\d{4}$/)
-      .transform((date) => date.split('/').reverse().join('-'))
-      .pipe(z.iso.date()),
-    valor: z.string().regex(/^-?\d+(?:\.\d+)?$/),
+    data: brazilianDate,
+    valor: z.string().regex(decimalText),
   }),
 );
 

@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { parse } from 'csv-parse';
-import { z } from 'zod';
+import { brazilianDate } from '../../../shared/data/provider-formats.js';
 
 const fields = [
   'Regiao - Sigla',
@@ -53,7 +53,7 @@ const states = new Set(
 
 function survey(row: Row) {
   const cnpj = row['CNPJ da Revenda'].replace(/[.\-/]/g, '');
-  const surveyDate = row['Data da Coleta'].split('/').reverse().join('-');
+  const surveyDate = brazilianDate.parse(row['Data da Coleta']);
   const price = row['Valor de Venda'].replace(',', '.');
   const product = products.get(normalized(row.Produto));
   const unit =
@@ -67,8 +67,6 @@ function survey(row: Row) {
   const state = normalized(row['Estado - Sigla']);
   if (
     !/^[0-9]{14}$/.test(cnpj) ||
-    !/^\d{2}\/\d{2}\/\d{4}$/.test(row['Data da Coleta']) ||
-    !z.iso.date().safeParse(surveyDate).success ||
     !/^\d{1,8}(\.\d{1,10})?$/.test(price) ||
     Number(price) <= 0 ||
     !product ||

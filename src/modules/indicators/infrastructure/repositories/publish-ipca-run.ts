@@ -1,3 +1,4 @@
+import { monthBounds } from '../../../../shared/data/provider-formats.js';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../../../../shared/database/client.js';
@@ -38,9 +39,7 @@ async function publishValue(
   reading: Reading & { kind: 'numeric' },
   collectedAt: string,
 ) {
-  const start =
-    reading.periodId.slice(0, 4) + '-' + reading.periodId.slice(4) + '-01';
-  const end = sql`(${start}::date + interval '1 month - 1 day')::date`;
+  const { start, end } = monthBounds(reading.periodId);
   const dimensions = { territorialLevel: 'N1', locationId: '1' };
   await tx
     .insert(observations)
