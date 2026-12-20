@@ -4,7 +4,18 @@
 
 Projeto de API REST de código aberto para consultar dados econômicos oficiais do Brasil. A API permitirá consultar os valores mais recentes, explorar séries históricas e identificar a fonte de cada resultado.
 
-**Status: em desenvolvimento.** O servidor local oferece um health check. Para importar o IPCA mensal nacional do IBGE no PostgreSQL, aplique as migrations e execute `npm run import:ipca`. A primeira execução carrega o histórico disponível. As seguintes verificam meses novos ou modificados. Para reconsultar todos os meses, use `npm run import:ipca -- --reconcile`. As rotas públicas de dados, o agendamento, as chaves de acesso e o Swagger UI estão previstos para o MVP. [Guia de execução](docs/local-development.md#monthly-ipca-import)
+**Status: em desenvolvimento.** O servidor local oferece health check e consultas à Selic. Após aplicar as migrations, use `npm run import:ipca` para carregar o IPCA do IBGE e `npm run import:selic` para carregar as duas séries do Banco Central. O agendamento, as chaves de acesso, o Swagger UI e a publicação da API estão previstos para o MVP.
+
+### Consultar a Selic localmente
+
+Com os dados importados, execute `npm run dev` e use a porta exibida pelo servidor:
+
+```powershell
+curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-target/observations"
+curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-effective/observations?from=2024-01-30&to=2024-02-05"
+```
+
+A primeira consulta traz a última meta disponível. A segunda retorna as taxas efetivas publicadas no período, com datas inclusivas e valores em texto decimal (% ao ano). Para percorrer o histórico, use `limit` e passe `nextAfter` como `after` na página seguinte. Use `asOf` para consultar revisões disponíveis até a data ou o instante escolhido. [Guia de execução](docs/local-development.md#selic-import-and-http-queries)
 
 ## Dados previstos para o MVP
 

@@ -70,4 +70,20 @@ Run the same command again to check for new months or changed source modificatio
 
 ### PostgreSQL integration test
 
-Start and migrate the isolated test database. In a PowerShell session set `TEST_DATABASE_URL` to the test database connection string and run `npm test`. The IPCA database test uses controlled provider responses and rolls its changes back. Without this variable the suite skips that database test.
+Start and migrate the isolated test database. In a PowerShell session set `TEST_DATABASE_URL` to the test database connection string and run `npm test`. The IPCA and Selic integration tests use controlled provider responses and roll back their changes.
+
+## Selic import and HTTP queries
+
+Use the same migrated local PostgreSQL database and `DATABASE_URL` for the importer and HTTP server. Data and definitions come from Banco Central do Brasil, [SGS 432](https://dadosabertos.bcb.gov.br/dataset/432-taxa-de-juros---meta-selic-definida-pelo-copom) and [SGS 1178](https://dadosabertos.bcb.gov.br/dataset/1178-taxa-de-juros---selic-anualizada-base-252), licensed under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/).
+
+```powershell
+npm run import:selic
+npm run import:selic -- --series selic-effective --overlap-days 60
+npm run import:selic -- --series selic-target --reconcile
+```
+
+The first run starts at each series' official starting date. Requests cover at most ten years each. Later runs reread 30 calendar days by default, plus new dates. Each series commits its own revisions and checkpoint. If one series fails, rerun the command or select that series explicitly. Use `--end YYYY-MM-DD` to bound a backfill and `--reconcile` to rescan from the first date. End dates must cover the existing checkpoint and be at most today in São Paulo.
+
+Query `GET /api/v1/indicators/{series}/observations` with `selic-target` or `selic-effective`. With no dates the response contains the latest available observation. Use both `from` and `to` for chronological history (up to 3,660 calendar days per request). For a single date set both to the same day. History pages default to 100 rows; `limit` accepts 1–366. Follow `nextAfter` with the same query and its value in `after`.
+
+An optional `asOf` accepts an ISO timestamp with offset or a UTC calendar date inclusive through the end of the day. It filters by successful collection time. Before revision coverage begins, the data array is empty. The response includes `revisionCoverageStart`, the current `lastSuccessfulUpdate`, source series, attribution, and units. Queries use persisted data during an upstream outage. The API returns 400 for invalid filters, 404 for an unknown series and 503 when database access is unavailable.

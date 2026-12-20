@@ -1,8 +1,21 @@
-import { app } from './app.js';
+import { createApp } from './app.js';
+import { createDatabase } from './shared/database/client.js';
+import { createSelicReader } from './modules/indicators/infrastructure/repositories/read-selic.js';
 import { env } from './config/env.js';
 
-app.listen(env.PORT, env.HOST, () => {
+const database = process.env.DATABASE_URL
+  ? createDatabase(process.env.DATABASE_URL)
+  : undefined;
+const app = createApp(database && createSelicReader(database.db));
+const server = app.listen(env.PORT, env.HOST, () => {
   console.log(
     `Brazil Economic Data API listening at http://${env.HOST}:${env.PORT}`,
   );
 });
+function shutdown() {
+  server.close(() => {
+    void database?.close();
+  });
+}
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

@@ -10,6 +10,7 @@
     "node": ">=24.0.0 <25.0.0"
   },
   "scripts": {
+    "import:selic": "node --env-file-if-exists=.env --import tsx src/scripts/import-selic.ts",
     "dev": "node --env-file-if-exists=.env --watch --import tsx src/server.ts",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/server.js",

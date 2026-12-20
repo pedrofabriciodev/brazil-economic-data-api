@@ -4,7 +4,18 @@
 
 An open-source REST API project for exploring official Brazilian economic data. The planned API will let applications retrieve the latest available values, query historical periods, and trace each result to its source.
 
-**Status: in development.** The local server provides a health check. You can [import national monthly IPCA into PostgreSQL](docs/local-development.md#monthly-ipca-import) from IBGE with `npm run import:ipca`. Public data endpoints, scheduled imports, API key registration and Swagger UI are planned for the MVP.
+**Status: in development.** The local server provides a health check and read-only Selic queries. You can [import national monthly IPCA](docs/local-development.md#monthly-ipca-import) and [both BCB Selic series](docs/local-development.md#selic-import-and-http-queries) into PostgreSQL. Scheduled imports, API key registration, Swagger UI and a public deployment are planned for the MVP.
+
+### Try the Selic API locally
+
+After importing the data with `npm run import:selic`, start the server with `npm run dev`. Use the port printed at startup.
+
+```powershell
+curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-target/observations"
+curl.exe "http://127.0.0.1:3000/api/v1/indicators/selic-effective/observations?from=2024-01-30&to=2024-02-05"
+```
+
+The first query returns the latest stored target. The second returns effective rates published within the inclusive date range. Values are decimal strings in percent per year. See the [query parameters](docs/local-development.md#selic-import-and-http-queries) for pagination and revision cutoffs.
 
 ## Planned datasets
 
